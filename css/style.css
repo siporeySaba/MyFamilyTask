@@ -512,3 +512,34 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .install-bar #install-text { flex: 1; }
 .install-bar .btn { padding: 8px 18px; }
 .install-x { color: var(--muted); font-size: 1.1rem; padding: 4px 8px; }
+
+/* ---------- נעילה לפי שעה + ספירה לאחור ---------- */
+.task-tile .timer {
+  font-size: .78rem; font-weight: 800;
+  background: #eef3ff; color: #3b5bb5;
+  border-radius: 999px; padding: 2px 10px;
+}
+.task-tile.warn { background: #fff6d6; box-shadow: 0 6px 0 #f5df92, var(--shadow); }
+.task-tile.warn .timer { background: var(--gold); color: #fff; }
+.task-tile.hurry { background: #ffe3e0; box-shadow: 0 6px 0 #f6b9b2, var(--shadow); animation: hurry 1.2s ease-in-out infinite; }
+.task-tile.hurry .timer { background: #e0483e; color: #fff; }
+@keyframes hurry { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.task-tile.locked { background: #eeeae6; box-shadow: 0 6px 0 #ddd5cc, var(--shadow); filter: grayscale(.85); opacity: .75; }
+.task-tile.locked .timer { background: #8a7f78; color: #fff; }
+.task-tile.locked .pts { text-decoration: line-through; }
+
+/* הגדרת שעות בעריכת משימות */
+.task-pick .time-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: .75rem; color: var(--muted); }
+.task-pick .time-row input { padding: 4px; font-size: .85rem; width: 100%; }
+.task-pick .time-row .early { display: flex; gap: 4px; }
+.task-pick .time-row .early input[type=number] { width: 52px; margin: 0; }
+
+/* מסך הורים – משימות עם שעה */
+.adm-timed { background: #f3f6ff; border: 2px solid #d6e0ff; border-radius: 18px; padding: 10px 14px; margin: 0 0 12px; }
+.adm-timed-title { font-weight: 800; margin-bottom: 6px; }
+.adm-timed-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid #e3e9ff; }
+.adm-timed-row:first-of-type { border-top: 0; }
+.adm-timed-row .what { font-weight: 700; flex: 1; min-width: 140px; }
+.adm-timed-row .st { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.adm-timed-row .st.locked { color: #d6453d; }
+.adm-timed-row .st.done { color: var(--accent-dark); }

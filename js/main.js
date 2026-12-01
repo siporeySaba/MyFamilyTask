@@ -1,5 +1,6 @@
 import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
+import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
@@ -12,6 +13,7 @@ const IDLE_MS = 3 * 60 * 1000; // חזרה למסך "מי זה?" אחרי 3 דק
 let currentFamilyId = null;
 let screen = { name: 'loading', kidId: null, date: todayStr() };
 let idleTimer = null;
+let timerTick = null;
 
 app.innerHTML = loadingHtml();
 
@@ -123,6 +125,7 @@ async function showKidSelect() {
 
 async function showTasks(kidId) {
   screen = { name: 'tasks', kidId, date: todayStr() };
+  clearInterval(timerTick);
   resetIdle();
   app.innerHTML = loadingHtml();
   let kid, day, points;
@@ -166,6 +169,7 @@ async function showTasks(kidId) {
             <div class="icon">${cat ? cat.emoji : '❓'}</div>
             <div class="label">${cat ? cat.name : escapeHtml(t.taskId)}</div>
             <div class="pts">+${Number(t.points) || 0}</div>
+            <div class="timer" hidden></div>
           </button>
         `;
       }).join('')}
@@ -188,6 +192,39 @@ async function showTasks(kidId) {
   };
   updateProgress();
 
+  // שעון: ספירה לאחור, צבע אזהרה, נעילה ובונוס זריזות – מתעדכן כל 20 שניות
+  const unlocked = { ...(day.unlocked || {}) };
+  const paintTimers = () => {
+    for (const t of taskIds) {
+      const tile = app.querySelector(`.task-tile[data-task="${t.taskId}"]`);
+      if (!tile) continue;
+      const badge = tile.querySelector('.timer');
+      const st = taskTimeState(t, { completed, unlocked });
+      const early = st.state === 'open' ? earlyBonusNow(t) : 0;
+      tile.classList.toggle('locked', st.state === 'locked');
+      tile.classList.toggle('warn', st.state === 'open' && st.left !== null && st.left <= 10 && st.left > 3);
+      tile.classList.toggle('hurry', st.state === 'open' && st.left !== null && st.left <= 3);
+      let txt = '';
+      if (st.state === 'locked') txt = '🔒 נגמר הזמן';
+      else if (st.state === 'open' && st.left !== null) {
+        txt = st.left > 60 ? `⏰ עד ${st.deadline}` : `⏰ עוד ${Math.ceil(st.left)} דק׳`;
+      }
+      if (early) txt += `${txt ? ' · ' : ''}⚡ +${early} לזריזים`;
+      badge.textContent = txt;
+      badge.hidden = !txt;
+    }
+  };
+  paintTimers();
+  let ticks = 0;
+  timerTick = setInterval(async () => {
+    if (screen.name !== 'tasks' || screen.kidId !== kidId) return clearInterval(timerTick);
+    // פעם בדקה: בודקים אם ההורה שחרר משימה מהטלפון
+    if (++ticks % 3 === 0) {
+      try { Object.assign(unlocked, (await getDay(currentFamilyId, kidId)).unlocked || {}); } catch {}
+    }
+    paintTimers();
+  }, 20 * 1000);
+
   document.getElementById('back-btn').addEventListener('click', showKidSelect);
   document.getElementById('shop-btn').addEventListener('click', () => showShop(kidId));
 
@@ -202,17 +239,20 @@ async function showTasks(kidId) {
     if (target) tile.classList.add('pop');
     updateProgress();
     tile.disabled = true;
+    paintTimers();
     try {
       const res = await toggleTask(currentFamilyId, kidId, taskId, target);
       setPoints(res.points);
       if (res.bonusChange > 0) celebrate();
+      else if (res.early > 0) toast(`⚡ איזה זריז! עוד ${res.early} נקודות בונוס`);
     } catch (err) {
       console.error(err);
       completed[taskId] = before;
       tile.classList.toggle('done', before);
       updateProgress();
-      toast('אופס, לא נשמר. בדקו את האינטרנט 🙏');
+      toast(err.message === 'locked' ? LOCKED_MSG : 'אופס, לא נשמר. בדקו את האינטרנט 🙏');
     } finally {
+      paintTimers();
       tile.disabled = false;
       setTimeout(() => tile.classList.remove('pop'), 500);
     }
@@ -221,12 +261,15 @@ async function showTasks(kidId) {
   app.querySelectorAll('.task-tile').forEach(tile => {
     tile.addEventListener('click', () => {
       const taskId = tile.dataset.task;
+      if (tile.classList.contains('locked')) return toast(LOCKED_MSG);
       const cat = getCatalogTask(taskId);
       if (cat && cat.special === 'homework') return openHomeworkModal(kidId, kid.name, !!completed[taskId], setTask);
       setTask(taskId);
     });
   });
 }
+
+const LOCKED_MSG = 'הזמן למשימה הזאת נגמר 🔒 אפשר לבקש מאבא או אמא לפתוח';
 
 async function openHomeworkModal(kidId, kidName, isDone, setTask) {
   const slot = document.getElementById('homework-modal-slot');

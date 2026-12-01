@@ -100,6 +100,7 @@ function renderKids() {
 
       <div class="field">
         <label>בחירת משימות (עד 15 משימות לכל ילד) + נקודות לכל משימה</label>
+        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">אפשר גם להגדיר שעת נעילה: אם המשימה לא סומנה עד השעה הזאת, היא ננעלת לאותו יום (ואפשר לשחרר אותה ממסך ההורים). שדות ריקים = בלי נעילה.</p>
         <div class="task-pick-grid" data-kid-idx="${idx}">
           ${TASK_CATALOG.map(t => {
             const picked = kid.selectedTasks.find(st => st.taskId === t.id);
@@ -107,7 +108,18 @@ function renderKids() {
               <div class="task-pick ${picked ? 'selected' : ''}" data-task="${t.id}" data-idx="${idx}">
                 <div class="icon">${t.emoji}</div>
                 <div>${t.name}</div>
-                ${picked ? `<input type="number" class="task-points" data-task="${t.id}" data-idx="${idx}" value="${picked.points}" min="0">` : ''}
+                ${picked ? `<input type="number" class="task-points" data-task="${t.id}" data-idx="${idx}" value="${picked.points}" min="0">
+                  <div class="time-row">
+                    <label>🔒 ננעל בשעה
+                      <input type="time" class="task-time" data-field="deadline" data-task="${t.id}" data-idx="${idx}" value="${picked.deadline || ''}">
+                    </label>
+                    <label>⚡ בונוס לזריזים עד
+                      <span class="early">
+                        <input type="time" class="task-time" data-field="earlyBy" data-task="${t.id}" data-idx="${idx}" value="${picked.earlyBy || ''}">
+                        <input type="number" class="task-time" data-field="earlyBonus" data-task="${t.id}" data-idx="${idx}" value="${picked.earlyBonus || ''}" min="0" placeholder="+נק׳">
+                      </span>
+                    </label>
+                  </div>` : ''}
               </div>
             `;
           }).join('')}
@@ -148,7 +160,7 @@ function renderKids() {
     renderKids();
   }));
   list.querySelectorAll('.task-pick').forEach(el => el.addEventListener('click', e => {
-    if (e.target.classList.contains('task-points')) return;
+    if (e.target.closest('input, .time-row')) return;
     const idx = Number(el.dataset.idx);
     const taskId = el.dataset.task;
     const kid = state.kids[idx];
@@ -163,6 +175,13 @@ function renderKids() {
       kid.selectedTasks.push({ taskId, points: 5 });
     }
     renderKids();
+  }));
+  list.querySelectorAll('.task-time').forEach(el => el.addEventListener('input', e => {
+    const { idx, task, field } = e.target.dataset;
+    const pick = state.kids[Number(idx)].selectedTasks.find(st => st.taskId === task);
+    if (!pick) return;
+    const v = field === 'earlyBonus' ? (Number(e.target.value) || 0) : e.target.value;
+    if (v) pick[field] = v; else delete pick[field];
   }));
   list.querySelectorAll('.task-points').forEach(el => el.addEventListener('input', e => {
     const idx = Number(e.target.dataset.idx);

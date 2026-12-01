@@ -1,5 +1,6 @@
 import { db } from './firebaseInit.js';
 import { getShopItem } from './shopCatalog.js';
+import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, addDoc, serverTimestamp, increment, runTransaction
@@ -107,7 +108,8 @@ async function ensureDailyRollover(familyId, kidId, currentDate = todayStr()) {
 // סימון/ביטול משימה + נקודות + בונוס יום מלא – הכול בטרנזקציה אחת.
 // כך לחיצות מהירות או שני מכשירים במקביל לא דורסים זה את זה ולא מאבדים נקודות.
 // forceDone: true/false לקביעת מצב מפורש, או undefined להפיכת המצב.
-export async function toggleTask(familyId, kidId, taskId, forceDone, date = todayStr()) {
+// byParent: סימון ממסך ההורים – עוקף נעילה ולא נותן בונוס זריזות.
+export async function toggleTask(familyId, kidId, taskId, forceDone, date = todayStr(), { byParent = false } = {}) {
   const kidRef = doc(db, 'families', familyId, 'kids', kidId);
   const dayRef = doc(db, 'families', familyId, 'kids', kidId, 'days', date);
   const famRef = doc(db, 'families', familyId);
@@ -123,10 +125,17 @@ export async function toggleTask(familyId, kidId, taskId, forceDone, date = toda
     let p = rolledPoints(kid.points, date);
     if (nowDone === wasDone) return { done: nowDone, points: p, changed: false, bonusChange: 0 };
 
-    completed[taskId] = nowDone;
     const tasks = kid.selectedTasks || [];
-    const taskPts = Number(tasks.find(t => t.taskId === taskId)?.points) || 0;
+    const task = tasks.find(t => t.taskId === taskId);
+    if (nowDone && !byParent && task && taskTimeState(task, day).state === 'locked') throw new Error('locked');
+    completed[taskId] = nowDone;
+    const taskPts = Number(task?.points) || 0;
     let delta = nowDone ? taskPts : -taskPts;
+
+    // בונוס זריזות: ניתן בסימון לפני השעה, ונלקח בחזרה אם הסימון בוטל
+    const prevEarly = Number(day.early?.[taskId]) || 0;
+    const early = nowDone && !byParent && task ? earlyBonusNow(task) : 0;
+    delta += nowDone ? early : -prevEarly;
 
     const bonus = Number(kid.dailyBonus) || 0;
     const allDone = tasks.length > 0 && tasks.every(t => completed[t.taskId]);
@@ -135,11 +144,16 @@ export async function toggleTask(familyId, kidId, taskId, forceDone, date = toda
     else if (bonus > 0 && !allDone && awarded) { delta -= bonus; famDelta = -bonus; awarded = false; }
 
     p = { ...p, daily: Math.max(0, p.daily + delta), lifetime: Math.max(0, p.lifetime + delta) };
-    tx.set(dayRef, { completed: { [taskId]: nowDone }, bonusAwarded: awarded }, { merge: true });
+    tx.set(dayRef, { completed: { [taskId]: nowDone }, early: { [taskId]: early }, bonusAwarded: awarded }, { merge: true });
     tx.update(kidRef, { points: p });
     if (famDelta) tx.update(famRef, { familyPoints: increment(famDelta) });
-    return { done: nowDone, points: p, changed: true, bonusChange: famDelta };
+    return { done: nowDone, points: p, changed: true, bonusChange: famDelta, early };
   });
+}
+
+// שחרור משימה נעולה ע"י ההורה: 'open' = פתוחה עד סוף היום, 'HH:MM' = שעת יעד חדשה
+export async function unlockTask(familyId, kidId, taskId, value, date = todayStr()) {
+  await setDayField(familyId, kidId, { unlocked: { [taskId]: value } }, date);
 }
 
 export async function getPoints(familyId, kidId) {

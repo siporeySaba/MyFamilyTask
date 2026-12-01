@@ -1,5 +1,7 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getFamilyMeta, getKids, getDay, setHomeworkText, getPoints, redeemPoints, setBlessingText, getFamilyPoints, getRecentDays, setOrderStatus, buyItem, grantPoints } from '../js/db.js';
+import { getFamilyMeta, getKids, getDay, setHomeworkText, getPoints, redeemPoints, setBlessingText, getFamilyPoints, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask } from '../js/db.js';
+import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
+import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
 
 const app = document.getElementById('app');
@@ -88,6 +90,30 @@ async function render(user) {
     btn.disabled = true;
     try {
       await setOrderStatus(familyId, kidId, order, orderAct);
+      render(user);
+    } catch (err) {
+      btn.disabled = false;
+      alert('השמירה נכשלה: ' + err.message);
+    }
+  }));
+
+  // משימות עם שעת נעילה: שחרור להיום, הארכה ברבע שעה, או סימון כבוצע
+  app.querySelectorAll('[data-tt-act]').forEach(btn => btn.addEventListener('click', async () => {
+    const { kid: kidId, task: taskId, ttAct } = btn.dataset;
+    const kid = kids.find(k => k.id === kidId);
+    const task = (kid?.selectedTasks || []).find(t => t.taskId === taskId);
+    if (!task) return;
+    btn.disabled = true;
+    try {
+      if (ttAct === 'open') await unlockTask(familyId, kidId, taskId, 'open');
+      else if (ttAct === 'extend') {
+        const day = await getDay(familyId, kidId);
+        const base = Math.max(nowMin(), deadlineMin(task, day) ?? 0);
+        await unlockTask(familyId, kidId, taskId, fromMin(base + 15));
+      } else if (ttAct === 'done') {
+        if (!confirm(`לסמן ש${kid.name} ביצע/ה את המשימה ולתת את הנקודות?`)) { btn.disabled = false; return; }
+        await toggleTask(familyId, kidId, taskId, true, undefined, { byParent: true });
+      }
       render(user);
     } catch (err) {
       btn.disabled = false;
@@ -206,6 +232,7 @@ async function renderKidCard(kid) {
         <div class="points-chip">🎁 <span class="num">${points.redeemable}</span> ליתרה</div>
         <div class="points-chip">⭐ <span class="num">${points.daily}</span> היום</div>
       </div>
+      ${timedHtml(kid, day)}
       ${ordersHtml(kid)}
       <div class="pts-box redeem">
         <div class="pts-box-title">🎁 מימוש תגמול – <b>הורדת</b> נקודות מהיתרה</div>
@@ -239,6 +266,27 @@ async function renderKidCard(kid) {
       </div>
     </div>
   `;
+}
+
+// משימות של היום שיש להן שעת נעילה – מצב + כפתורי שחרור
+function timedHtml(kid, day) {
+  const timed = (kid.selectedTasks || []).filter(t => t.deadline);
+  if (!timed.length) return '';
+  const rows = timed.map(t => {
+    const cat = getCatalogTask(t.taskId);
+    const st = taskTimeState(t, day);
+    const opened = day.unlocked?.[t.taskId] === 'open';
+    const status = st.state === 'done' ? '<span class="st done">✓ בוצע</span>'
+      : st.state === 'locked' ? '<span class="st locked">🔒 ננעל</span>'
+      : opened ? '<span class="st">🔓 פתוח היום</span>'
+      : `<span class="st">⏰ עד ${st.deadline}</span>`;
+    const b = (act, label, cls = 'chip-btn') => `<button class="${cls}" data-tt-act="${act}" data-kid="${kid.id}" data-task="${t.taskId}">${label}</button>`;
+    const btns = st.state === 'done' ? ''
+      : (opened ? '' : b('extend', '+15 דק׳') + b('open', 'פתיחה להיום'))
+        + (st.state === 'locked' ? b('done', '✓ סימון כבוצע') : '');
+    return `<div class="adm-timed-row"><span class="what">${cat ? cat.emoji + ' ' + esc(cat.name) : esc(t.taskId)}</span>${status}${btns}</div>`;
+  }).join('');
+  return `<div class="adm-timed"><div class="adm-timed-title">⏰ משימות עם שעת נעילה – היום</div>${rows}</div>`;
 }
 
 // הזמנות מחנות ההפתעות: מה שמחכה למסירה + היסטוריה קצרה
