@@ -543,3 +543,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .adm-timed-row .st { font-size: .85rem; font-weight: 700; color: var(--muted); }
 .adm-timed-row .st.locked { color: #d6453d; }
 .adm-timed-row .st.done { color: var(--accent-dark); }
+.adm-timed summary { cursor: pointer; }
+.adm-timed[open] summary { margin-bottom: 6px; }
+.adm-timed-row .ctrls { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; align-items: center; }
+.adm-timed-row .ctrls input { width: 70px; padding: 6px; text-align: center; margin: 0; }

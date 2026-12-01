@@ -215,11 +215,10 @@ async function showTasks(kidId) {
     }
   };
   paintTimers();
-  let ticks = 0;
   timerTick = setInterval(async () => {
     if (screen.name !== 'tasks' || screen.kidId !== kidId) return clearInterval(timerTick);
-    // פעם בדקה: בודקים אם ההורה שחרר משימה מהטלפון
-    if (++ticks % 3 === 0) {
+    // כל 20 שניות: בודקים אם ההורה הפעיל טיימר, נעל או שחרר משימה מהטלפון
+    {
       try { Object.assign(unlocked, (await getDay(currentFamilyId, kidId)).unlocked || {}); } catch {}
     }
     paintTimers();

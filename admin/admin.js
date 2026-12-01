@@ -106,10 +106,11 @@ async function render(user) {
     btn.disabled = true;
     try {
       if (ttAct === 'open') await unlockTask(familyId, kidId, taskId, 'open');
-      else if (ttAct === 'extend') {
-        const day = await getDay(familyId, kidId);
-        const base = Math.max(nowMin(), deadlineMin(task, day) ?? 0);
-        await unlockTask(familyId, kidId, taskId, fromMin(base + 15));
+      else if (ttAct === 'lock') await unlockTask(familyId, kidId, taskId, fromMin(Math.floor(nowMin())));
+      else if (ttAct === 'timer') {
+        const mins = Math.floor(Number(document.getElementById(`tt-min-${kidId}-${taskId}`).value));
+        if (!mins || mins < 1) { btn.disabled = false; return alert('נא להזין כמה דקות.'); }
+        await unlockTask(familyId, kidId, taskId, fromMin(Math.ceil(nowMin()) + mins));
       } else if (ttAct === 'done') {
         if (!confirm(`לסמן ש${kid.name} ביצע/ה את המשימה ולתת את הנקודות?`)) { btn.disabled = false; return; }
         await toggleTask(familyId, kidId, taskId, true, undefined, { byParent: true });
@@ -268,25 +269,36 @@ async function renderKidCard(kid) {
   `;
 }
 
-// משימות של היום שיש להן שעת נעילה – מצב + כפתורי שחרור
+// כל המשימות של היום: מצב + טיימר בדקות / נעילה / פתיחה / סימון כבוצע (גובר על ההגדרה הקבועה, להיום בלבד)
 function timedHtml(kid, day) {
-  const timed = (kid.selectedTasks || []).filter(t => t.deadline);
-  if (!timed.length) return '';
-  const rows = timed.map(t => {
+  const tasks = kid.selectedTasks || [];
+  if (!tasks.length) return '';
+  let lockedCount = 0, timedCount = 0;
+  const rows = tasks.map(t => {
     const cat = getCatalogTask(t.taskId);
     const st = taskTimeState(t, day);
-    const opened = day.unlocked?.[t.taskId] === 'open';
+    if (st.state === 'locked') lockedCount++;
+    if (st.state === 'open' && st.left !== null) timedCount++;
     const status = st.state === 'done' ? '<span class="st done">✓ בוצע</span>'
-      : st.state === 'locked' ? '<span class="st locked">🔒 ננעל</span>'
-      : opened ? '<span class="st">🔓 פתוח היום</span>'
-      : `<span class="st">⏰ עד ${st.deadline}</span>`;
-    const b = (act, label, cls = 'chip-btn') => `<button class="${cls}" data-tt-act="${act}" data-kid="${kid.id}" data-task="${t.taskId}">${label}</button>`;
-    const btns = st.state === 'done' ? ''
-      : (opened ? '' : b('extend', '+15 דק׳') + b('open', 'פתיחה להיום'))
-        + (st.state === 'locked' ? b('done', '✓ סימון כבוצע') : '');
-    return `<div class="adm-timed-row"><span class="what">${cat ? cat.emoji + ' ' + esc(cat.name) : esc(t.taskId)}</span>${status}${btns}</div>`;
+      : st.state === 'locked' ? '<span class="st locked">🔒 נעול</span>'
+      : st.left !== null ? `<span class="st">⏰ עד ${st.deadline} (עוד ${Math.ceil(st.left)} דק׳)</span>`
+      : '<span class="st">🔓 פתוח</span>';
+    const b = (act, label) => `<button class="chip-btn" data-tt-act="${act}" data-kid="${kid.id}" data-task="${t.taskId}">${label}</button>`;
+    const ctrls = st.state === 'done' ? '' : `
+      <div class="ctrls">
+        <input type="number" id="tt-min-${kid.id}-${t.taskId}" min="1" inputmode="numeric" placeholder="דק׳">
+        ${b('timer', '⏱️ טיימר')}
+        ${st.state === 'locked' || st.left !== null ? b('open', '🔓 פתיחה') : ''}
+        ${st.state !== 'locked' ? b('lock', '🔒 נעילה') : ''}
+        ${b('done', '✓ בוצע')}
+      </div>`;
+    return `<div class="adm-timed-row"><span class="what">${cat ? cat.emoji + ' ' + esc(cat.name) : esc(t.taskId)}</span>${status}${ctrls}</div>`;
   }).join('');
-  return `<div class="adm-timed"><div class="adm-timed-title">⏰ משימות עם שעת נעילה – היום</div>${rows}</div>`;
+  const summary = [lockedCount && `${lockedCount} נעולות`, timedCount && `${timedCount} עם טיימר`].filter(Boolean).join(' · ');
+  return `<details class="adm-timed"${lockedCount || timedCount ? ' open' : ''}>
+    <summary class="adm-timed-title">⏱️ טיימרים ונעילת משימות – היום${summary ? ` (${summary})` : ''}</summary>
+    ${rows}
+  </details>`;
 }
 
 // הזמנות מחנות ההפתעות: מה שמחכה למסירה + היסטוריה קצרה
