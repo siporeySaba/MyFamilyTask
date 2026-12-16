@@ -217,15 +217,27 @@ async function showTasks(kidId) {
   paintTimers();
   timerTick = setInterval(async () => {
     if (screen.name !== 'tasks' || screen.kidId !== kidId) return clearInterval(timerTick);
-    // כל 20 שניות: בודקים אם ההורה הפעיל טיימר, נעל או שחרר משימה מהטלפון
-    {
-      try { Object.assign(unlocked, (await getDay(currentFamilyId, kidId)).unlocked || {}); } catch {}
-    }
+    // כל 20 שניות: בודקים אם ההורה הפעיל טיימר, נעל, שחרר, סימן או ביטל משימה מהטלפון
+    try {
+      const before = edits;
+      const fresh = await getDay(currentFamilyId, kidId);
+      Object.assign(unlocked, fresh.unlocked || {});
+      if (before === edits && !app.querySelector('.task-tile:disabled')) {
+        const changed = taskIds.filter(t => !!fresh.completed?.[t.taskId] !== !!completed[t.taskId]);
+        for (const { taskId } of changed) {
+          completed[taskId] = !!fresh.completed?.[taskId];
+          app.querySelector(`.task-tile[data-task="${taskId}"]`)?.classList.toggle('done', completed[taskId]);
+        }
+        if (changed.length) { updateProgress(); setPoints(await getPoints(currentFamilyId, kidId)); }
+      }
+    } catch {}
     paintTimers();
   }, 20 * 1000);
 
   document.getElementById('back-btn').addEventListener('click', showKidSelect);
   document.getElementById('shop-btn').addEventListener('click', () => showShop(kidId));
+
+  let edits = 0; // כדי שרענון ברקע לא ידרוס סימון שנעשה תוך כדי
 
   // סימון מהיר: המסך מתעדכן מיד, השמירה רצה ברקע. אם נכשלה – חוזר אחורה.
   async function setTask(taskId, forceDone) {
@@ -233,6 +245,7 @@ async function showTasks(kidId) {
     const before = !!completed[taskId];
     const target = forceDone === undefined ? !before : forceDone;
     if (target === before) return;
+    edits++;
     completed[taskId] = target;
     tile.classList.toggle('done', target);
     if (target) tile.classList.add('pop');

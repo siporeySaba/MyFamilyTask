@@ -3,6 +3,24 @@
 גרסה מחוברת ל-**Firebase** (Google Sign-In + Firestore) — multi-tenant אמיתי:
 כל משפחה מתחברת עם Google ורואה רק את הנתונים שלה.
 
+## ביום־יום: התכונות ולמה הן חשובות
+- **⏱️ טיימר בדקות** (ניהול ← ילד ← "משימות היום"). ילד מתחיל להימרח בצחצוח או
+  בפיג׳מה? מקציבים **חמש דקות**. על האריח מופיעה ספירה לאחור, ואם לא סיים, המשימה
+  ננעלת להיום. אומרים פעם אחת "שמתי לך חמש דקות", והשעון מזכיר במקום ההורה.
+- **🔒 שעת נעילה** (בהגדרת המשימות): למשל התארגנות בוקר עד 07:30. מציבה גבול קבוע
+  בלי ויכוח. ביום חריג: "🔓 פתיחה". לסגירה מיידית: "🔒 נעילה".
+- **⚡ בונוס לזריזים**: נקודות נוספות למי שמסיים לפני השעה. כדאי להתחיל בעידוד,
+  ולהוסיף נעילה רק איפה שבאמת צריך.
+- **✓ בוצע / ↩ ביטול הסימון** (ניהול): הילד עשה ושכח לסמן, או סימן סתם בלי לעשות.
+  בביטול הנקודות יורדות, וגם בונוס היום המלא אם כבר ניתן. אפשר רק לסימונים של היום.
+  כדאי לבטל בנחת: "נקודות מקבלים על מה שעשינו באמת".
+- **🛍️ מלאי בחנות**: מסמנים כמה פריטים יחד ולוחצים "אזל מהמלאי". הם לא מופיעים
+  לילדים, כך שאין הבטחה שלא אפשר לקיים.
+- **חלונית לכל ילד** במסכי הניהול וההגדרה: פותחים רק את הילד שצריך.
+
+טיימר, נעילה, סימון וביטול מהטלפון מגיעים לטאבלט שפתוח על מסך המשימות תוך כחצי
+דקה. אותו הסבר נמצא גם בתוך האפליקציה: ניהול ← "ℹ️ איך משתמשים" (`about/`).
+
 ## איך זה עובד
 - **הזדהות**: Google Sign-In בלבד (בלי סיסמאות). ההתחברות קורית **פעם אחת**
   בכרום הרגיל של הטאבלט (או ממחשב/טלפון) — Firebase שומר את ה-session
@@ -12,14 +30,14 @@
   ילד → משימות.
 - **מסך setup** יוצר משפחה חדשה (בפעם הראשונה) או עורך משפחה קיימת (אם
   למשתמש המחובר כבר יש אחת).
-- **מסך admin** מוגן באותה התחברות; הזנת שיעורי בית ואיפוס יתרת נקודות.
+- **מסך admin** מוגן באותה התחברות; משימות היום, שיעורי בית, נקודות, מימוש תגמולים ומלאי החנות.
 
 ## מבנה נתונים ב-Firestore
 ```
 users/{uid}                        → { familyId }
 families/{familyId}                → { name, ownerUid, createdAt, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId] }
-families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points}], dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
-families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, homeworkText, bonusAwarded }
+families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points,deadline?,earlyBy?,earlyBonus?}], shopOrders, dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
+families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, early:{taskId:points}, unlocked:{taskId:'open'|'HH:MM'}, homeworkText, bonusAwarded }
 ```
 קטלוג המשימות הקבוע (26 משימות, לבחירת עד 15 לכל ילד) נשאר קובץ סטטי בקוד
 (`js/taskCatalog.js`) ולא ב-Firestore, כי הוא זהה לכל המשפחות ולא משתנה.
@@ -79,8 +97,12 @@ js/
   imageUtil.js         כיווץ תמונות לפני שמירה (חוסך מגבלת 1MB של Firestore)
   main.js             מסך הילדים
   taskCatalog.js       קטלוג 26 המשימות הקבועות
+  taskTimer.js         נעילה לפי שעה ובונוס לזריזים
+  shopCatalog.js       פריטי חנות ההפתעות ומחירים
 setup/       index.html, setup.js       הגדרת/עריכת משפחה
-admin/       index.html, admin.js       מסך הורה (לכל משפחה - שיעורי בית, נקודות)
+admin/       index.html, admin.js       מסך הורה (משימות היום, נקודות, מלאי, שיעורי בית)
+about/       index.html                 "איך משתמשים" - הסבר להורים
+shop/        print.html                 מחירון להדפסה
 superadmin/  index.html, superadmin.js  לוגו/כיתוב "סיפורי סבא" - super admin בלבד
 assets/icons/         אייקוני PWA
 ```
@@ -115,7 +137,6 @@ assets/icons/         אייקוני PWA
 ## מה עדיין חסר (לשלבים הבאים)
 - **תמונות משימות אמיתיות** במקום אימוג'י (מחליפים ב-`taskCatalog.js`).
 - **שיעורי בית עם תמונה** (כרגע טקסט בלבד).
-- **גרף התקדמות שבועי** (כרגע רק פס יומי).
 
 ## נקודות (3 מונים אישיים + מונה משפחתי משותף)
 1. **סה"כ** (lifetime) — לא מתאפס לעולם.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v6';
+const CACHE_NAME = 'kids-tasks-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './js/shopCatalog.js',
   './js/taskTimer.js',
   './manifest.json',
+  './about/index.html',
 ];
 
 self.addEventListener('install', (event) => {

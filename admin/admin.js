@@ -73,6 +73,7 @@ async function render(user) {
     </div>
 
     <div class="link-row">
+      <a href="../about/index.html">ℹ️ איך משתמשים</a> ·
       <a href="../setup/index.html">עריכת ילדים ומשימות</a> ·
       <a href="../shop/print.html" target="_blank">🖨️ מחירון חנות ההפתעות להדפסה</a>
     </div>
@@ -103,7 +104,7 @@ async function render(user) {
     }
   }));
 
-  app.querySelectorAll('.kid-panel').forEach(el => el.addEventListener('toggle', () => {
+  app.querySelectorAll('.kid-panel, .adm-timed').forEach(el => el.addEventListener('toggle', () => {
     if (el.open) openKids.add(el.dataset.id); else openKids.delete(el.dataset.id);
   }));
 
@@ -143,6 +144,9 @@ async function render(user) {
         const mins = Math.floor(Number(document.getElementById(`tt-min-${kidId}-${taskId}`).value));
         if (!mins || mins < 1) { btn.disabled = false; return alert('נא להזין כמה דקות.'); }
         await unlockTask(familyId, kidId, taskId, fromMin(Math.ceil(nowMin()) + mins));
+      } else if (ttAct === 'undo') {
+        if (!confirm(`לבטל את הסימון? הנקודות על המשימה (וגם בונוס יום מלא, אם ניתן) יירדו מ${kid.name}.`)) { btn.disabled = false; return; }
+        await toggleTask(familyId, kidId, taskId, false, undefined, { byParent: true });
       } else if (ttAct === 'done') {
         if (!confirm(`לסמן ש${kid.name} ביצע/ה את המשימה ולתת את הנקודות?`)) { btn.disabled = false; return; }
         await toggleTask(familyId, kidId, taskId, true, undefined, { byParent: true });
@@ -351,7 +355,7 @@ function timedHtml(kid, day) {
       : st.left !== null ? `<span class="st">⏰ עד ${st.deadline} (עוד ${Math.ceil(st.left)} דק׳)</span>`
       : '<span class="st">🔓 פתוח</span>';
     const b = (act, label) => `<button class="chip-btn" data-tt-act="${act}" data-kid="${kid.id}" data-task="${t.taskId}">${label}</button>`;
-    const ctrls = st.state === 'done' ? '' : `
+    const ctrls = st.state === 'done' ? `<div class="ctrls">${b('undo', '↩ ביטול הסימון')}</div>` : `
       <div class="ctrls">
         <input type="number" id="tt-min-${kid.id}-${t.taskId}" min="1" inputmode="numeric" placeholder="דק׳">
         ${b('timer', '⏱️ טיימר')}
@@ -362,8 +366,8 @@ function timedHtml(kid, day) {
     return `<div class="adm-timed-row"><span class="what">${cat ? cat.emoji + ' ' + esc(cat.name) : esc(t.taskId)}</span>${status}${ctrls}</div>`;
   }).join('');
   const summary = [lockedCount && `${lockedCount} נעולות`, timedCount && `${timedCount} עם טיימר`].filter(Boolean).join(' · ');
-  return `<details class="adm-timed"${lockedCount || timedCount ? ' open' : ''}>
-    <summary class="adm-timed-title">⏱️ טיימרים ונעילת משימות – היום${summary ? ` (${summary})` : ''}</summary>
+  return `<details class="adm-timed" data-id="tt-${kid.id}"${openKids.has('tt-' + kid.id) || lockedCount || timedCount ? ' open' : ''}>
+    <summary class="adm-timed-title">⏱️ משימות היום – טיימר, נעילה, סימון וביטול${summary ? ` (${summary})` : ''}</summary>
     ${rows}
   </details>`;
 }
