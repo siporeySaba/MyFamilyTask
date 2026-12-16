@@ -547,3 +547,22 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .adm-timed[open] summary { margin-bottom: 6px; }
 .adm-timed-row .ctrls { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; align-items: center; }
 .adm-timed-row .ctrls input { width: 70px; padding: 6px; text-align: center; margin: 0; }
+
+/* הגדרת משפחה: כל ילד בחלונית נסגרת */
+.kid-panel { background: #fbf5e6; }
+.kid-panel.adm { background: var(--card); }
+.stock-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.stock-item { display: flex; align-items: center; gap: 8px; padding: 10px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
+.stock-item input { width: 22px; height: 22px; flex: none; margin: 0; }
+.stock-item.out { background: #f4ece2; color: var(--muted); }
+.stock-item b { margin-inline-start: auto; color: #c0392b; }
+.stock-row .btn:disabled { opacity: .5; }
+.kid-panel > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; user-select: none; }
+.kid-panel > summary::-webkit-details-marker { display: none; }
+.kid-panel > summary::after { content: '▾'; font-size: 1.4rem; color: var(--muted); transition: transform .2s; }
+.kid-panel[open] > summary::after { transform: rotate(180deg); }
+.kid-panel[open] > summary { margin-bottom: 16px; }
+.kid-panel > summary .kid-avatar { margin: 0; flex: none; }
+.kid-title { font-size: 1.3rem; font-weight: 800; overflow-wrap: break-word; }
+.kid-count { margin-inline-start: auto; color: var(--muted); font-size: .9rem; text-align: end; }

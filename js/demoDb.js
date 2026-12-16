@@ -7,7 +7,7 @@ export function todayStr() {
 }
 
 const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
-const family = { name: 'משפחת הדגמה', familyPoints: 12, blessingText: 'אנחנו גאים בכם! ❤️' };
+const family = { name: 'משפחת הדגמה', familyPoints: 12, blessingText: 'אנחנו גאים בכם! ❤️', outOfStock: ['can', 'bamba'] };
 const kids = {
   a: { id: 'a', name: 'נועה', photoUrl: '', dailyBonus: 5,
        selectedTasks: ['brush-teeth', 'make-bed', 'homework', 'read-book', 'set-table', 'pajamas'].map(taskId => ({ taskId, points: 3 })),       points: { lifetime: 40, redeemable: 250, daily: 0, dailyDate: todayStr() } },

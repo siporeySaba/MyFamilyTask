@@ -10,6 +10,7 @@ let currentUser = null;
 let familyId = null; // null = משפחה חדשה שעוד לא נוצרה
 let state = { name: '', kids: [] };
 let removedKidIds = [];
+const openKids = new WeakSet(); // אילו חלוניות ילדים פתוחות, נשמר בין רינדורים
 
 onAuthChange(async (user) => {
   currentUser = user;
@@ -72,8 +73,11 @@ function render() {
 
   document.getElementById('fam-name').addEventListener('input', e => state.name = e.target.value);
   document.getElementById('add-kid-btn').addEventListener('click', () => {
-    state.kids.push({ id: null, name: '', photoUrl: '', selectedTasks: [], dailyBonus: 5 });
+    const kid = { id: null, name: '', photoUrl: '', selectedTasks: [], dailyBonus: 5 };
+    state.kids.push(kid);
+    openKids.add(kid);
     renderKids();
+    document.querySelector('#kids-list .kid-panel:last-of-type')?.scrollIntoView({ block: 'start' });
   });
   document.getElementById('save-btn').addEventListener('click', onSave);
 
@@ -83,7 +87,12 @@ function render() {
 function renderKids() {
   const list = document.getElementById('kids-list');
   list.innerHTML = state.kids.map((kid, idx) => `
-    <div class="card" style="background:#fbf5e6;">
+    <details class="card kid-panel" data-idx="${idx}" ${openKids.has(kid) ? 'open' : ''}>
+      <summary>
+        <span class="kid-avatar small">${kid.photoUrl ? `<img src="${kid.photoUrl}" alt="">` : '🙂'}</span>
+        <span class="kid-title">${escapeAttr(kid.name) || 'ילד/ה חדש/ה'}</span>
+        <span class="kid-count">${kid.selectedTasks.length} משימות</span>
+      </summary>
       <div class="field">
         <label>שם הילד/ה</label>
         <input type="text" class="kid-name" data-idx="${idx}" value="${escapeAttr(kid.name)}" placeholder="למשל: נועה">
@@ -132,11 +141,16 @@ function renderKids() {
       </div>
 
       <button class="btn ghost remove-kid" data-idx="${idx}">הסרת ילד/ה</button>
-    </div>
+    </details>
   `).join('') || '<p style="color:var(--muted)">עדיין לא נוספו ילדים.</p>';
 
   list.querySelectorAll('.kid-name').forEach(el => el.addEventListener('input', e => {
     state.kids[e.target.dataset.idx].name = e.target.value;
+    e.target.closest('.kid-panel').querySelector('.kid-title').textContent = e.target.value || 'ילד/ה חדש/ה';
+  }));
+  list.querySelectorAll('.kid-panel').forEach(el => el.addEventListener('toggle', () => {
+    const kid = state.kids[el.dataset.idx];
+    if (el.open) openKids.add(kid); else openKids.delete(kid);
   }));
   list.querySelectorAll('.kid-photo-file').forEach(el => el.addEventListener('change', async e => {
     const file = e.target.files[0];
@@ -195,8 +209,12 @@ function renderKids() {
 async function onSave() {
   if (!state.name.trim()) { alert('נא להזין שם משפחה'); return; }
   if (state.kids.length === 0) { alert('נא להוסיף לפחות ילד אחד'); return; }
-  for (const kid of state.kids) {
-    if (!kid.name.trim()) { alert('נא למלא שם לכל ילד'); return; }
+  const unnamed = state.kids.find(kid => !kid.name.trim());
+  if (unnamed) {
+    openKids.add(unnamed);
+    renderKids();
+    alert('נא למלא שם לכל ילד');
+    return;
   }
 
   const saveBtn = document.getElementById('save-btn');

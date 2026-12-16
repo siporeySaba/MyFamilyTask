@@ -300,14 +300,15 @@ async function showShop(kidId) {
   screen = { name: 'shop', kidId, date: todayStr() };
   resetIdle();
   app.innerHTML = loadingHtml();
-  let kid, points;
+  let kid, points, family;
   try {
-    [kid, points] = await Promise.all([getKid(currentFamilyId, kidId), getPoints(currentFamilyId, kidId)]);
+    [kid, points, family] = await Promise.all([getKid(currentFamilyId, kidId), getPoints(currentFamilyId, kidId), getFamilyMeta(currentFamilyId)]);
   } catch (err) {
     return showError(err, () => showShop(kidId));
   }
   if (!kid) return showKidSelect();
   const balance = points.redeemable;
+  const outOfStock = new Set(family?.outOfStock || []);
 
   app.innerHTML = `
     <div class="top-bar">
@@ -323,7 +324,7 @@ async function showShop(kidId) {
       ${points.daily > 0 ? `<div class="shop-note">⭐ עוד ${points.daily} נקודות מהיום ייכנסו ליתרה מחר</div>` : ''}
     </div>
     <div class="shop-grid">
-      ${[...SHOP_ITEMS].sort((a, b) => a.cost - b.cost).map((it, i) => {
+      ${SHOP_ITEMS.filter(it => !outOfStock.has(it.id)).sort((a, b) => a.cost - b.cost).map((it, i) => {
         const missing = it.cost - balance;
         return `
           <button class="shop-item ${missing > 0 ? 'cant' : ''}" data-item="${it.id}" style="--i:${i}">

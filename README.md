@@ -17,7 +17,7 @@
 ## מבנה נתונים ב-Firestore
 ```
 users/{uid}                        → { familyId }
-families/{familyId}                → { name, ownerUid, createdAt, blessingText, sipureiSabaLogoUrl, familyPoints }
+families/{familyId}                → { name, ownerUid, createdAt, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId] }
 families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points}], dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
 families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, homeworkText, bonusAwarded }
 ```

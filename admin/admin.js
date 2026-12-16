@@ -1,5 +1,5 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getFamilyMeta, getKids, getDay, setHomeworkText, getPoints, redeemPoints, setBlessingText, getFamilyPoints, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask } from '../js/db.js';
+import { getFamilyMeta, getKids, getDay, setHomeworkText, getPoints, redeemPoints, setBlessingText, getFamilyPoints, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta } from '../js/db.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
@@ -9,6 +9,7 @@ app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>'
 
 let familyId = null;
 const debounceTimers = {};
+const openKids = new Set(); // חלוניות ילדים פתוחות, נשמר בין רינדורים
 
 onAuthChange(async (user) => {
   if (!user) {
@@ -40,12 +41,14 @@ function showSignIn() {
 }
 
 async function render(user) {
+  const scrollY = window.scrollY; // שמירה/פעולה לא מקפיצה לראש העמוד
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
   const family = await getFamilyMeta(familyId);
   const kids = await getKids(familyId);
   const familyPoints = await getFamilyPoints(familyId);
 
-  const kidCards = await Promise.all(kids.map(renderKidCard));
+  const outOfStock = new Set(family?.outOfStock || []);
+  const kidCards = await Promise.all(kids.map(kid => renderKidCard(kid, outOfStock)));
 
   app.innerHTML = `
     <div class="top-bar">
@@ -61,6 +64,8 @@ async function render(user) {
 
     ${kidCards.join('')}
 
+    ${stockHtml(outOfStock)}
+
     <div class="card">
       <h2>מילה מאבא ואמא 💌</h2>
       <p style="color:var(--muted); margin-top:0;">מוצג לכל הילדים במסך הראשי.</p>
@@ -73,7 +78,34 @@ async function render(user) {
     </div>
   `;
 
+  window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
+
+  // מלאי בחנות: מסמנים כמה פריטים ומעדכנים את כולם בבת אחת
+  const picks = [...app.querySelectorAll('.stock-pick')];
+  const stockBtns = [...app.querySelectorAll('[data-stock-act]')];
+  const syncStockBtns = () => { const none = !picks.some(p => p.checked); stockBtns.forEach(b => b.disabled = none); };
+  picks.forEach(p => p.addEventListener('change', syncStockBtns));
+  app.querySelectorAll('[data-stock-select]').forEach(btn => btn.addEventListener('click', () => {
+    picks.forEach(p => p.checked = btn.dataset.stockSelect === 'all');
+    syncStockBtns();
+  }));
+  stockBtns.forEach(btn => btn.addEventListener('click', async () => {
+    const next = new Set(outOfStock);
+    picks.filter(p => p.checked).forEach(p => btn.dataset.stockAct === 'out' ? next.add(p.value) : next.delete(p.value));
+    stockBtns.forEach(b => b.disabled = true);
+    try {
+      await updateFamilyMeta(familyId, { outOfStock: [...next] });
+      render(user);
+    } catch (err) {
+      syncStockBtns();
+      alert('השמירה נכשלה: ' + err.message);
+    }
+  }));
+
+  app.querySelectorAll('.kid-panel').forEach(el => el.addEventListener('toggle', () => {
+    if (el.open) openKids.add(el.dataset.id); else openKids.delete(el.dataset.id);
+  }));
 
   const blessingTa = document.getElementById('blessing-text');
   blessingTa.addEventListener('input', () => {
@@ -204,7 +236,7 @@ async function render(user) {
   });
 }
 
-async function renderKidCard(kid) {
+async function renderKidCard(kid, outOfStock) {
   const [day, points, week] = await Promise.all([
     getDay(familyId, kid.id),
     getPoints(familyId, kid.id),
@@ -221,9 +253,14 @@ async function renderKidCard(kid) {
         <div class="wk-lbl">${wd}</div>
       </div>`;
   }).join('');
+  const pending = (kid.shopOrders || []).filter(o => o.status === 'pending').length;
   return `
-    <div class="card">
-      <h2>${esc(kid.name)}</h2>
+    <details class="card kid-panel adm" data-id="${kid.id}" ${openKids.has(kid.id) ? 'open' : ''}>
+      <summary>
+        <span class="kid-avatar small">${kid.photoUrl ? `<img src="${esc(kid.photoUrl)}" alt="">` : '🙂'}</span>
+        <span class="kid-title">${esc(kid.name)}</span>
+        <span class="kid-count">${pending ? `🛍️ ${pending} למסירה · ` : ''}🎁 ${points.redeemable}</span>
+      </summary>
       <div class="week">
         <div class="week-title">השבוע האחרון</div>
         <div class="wk-row">${bars}</div>
@@ -241,8 +278,8 @@ async function renderKidCard(kid) {
           <select id="redeem-item-${kid.id}" style="max-width:260px;">
             <option value="">בחירת הפתעה מהחנות…</option>
             ${[...SHOP_ITEMS].sort((a, b) => a.cost - b.cost).map(it => `
-              <option value="${it.id}" ${it.cost > points.redeemable ? 'disabled' : ''}>
-                ${it.emoji} ${esc(it.name)} – ${it.cost}${it.cost > points.redeemable ? ` (חסרות ${it.cost - points.redeemable})` : ''}
+              <option value="${it.id}" ${outOfStock.has(it.id) || it.cost > points.redeemable ? 'disabled' : ''}>
+                ${it.emoji} ${esc(it.name)} – ${it.cost}${outOfStock.has(it.id) ? ' (אזל במלאי)' : it.cost > points.redeemable ? ` (חסרות ${it.cost - points.redeemable})` : ''}
               </option>`).join('')}
           </select>
           <input type="number" id="redeem-amount-${kid.id}" min="1" max="${points.redeemable}" inputmode="numeric"
@@ -265,8 +302,38 @@ async function renderKidCard(kid) {
         <label>שיעורי בית להיום</label>
         <textarea id="hw-${kid.id}" rows="4" placeholder="למשל: 5 עמודים בחוברת חשבון, לקרוא פרק בספר...">${esc(day.homeworkText || '')}</textarea>
       </div>
-    </div>
+    </details>
   `;
+}
+
+// מלאי חנות ההפתעות: פריט שאזל מוצג לילדים כ"אזל" ואי אפשר לממש אותו
+function stockHtml(outOfStock) {
+  const items = [...SHOP_ITEMS].sort((a, b) => a.cost - b.cost);
+  const count = items.filter(it => outOfStock.has(it.id)).length;
+  return `
+    <details class="card kid-panel adm" data-id="stock" ${openKids.has('stock') ? 'open' : ''}>
+      <summary>
+        <span class="kid-title">🛍️ מלאי בחנות</span>
+        <span class="kid-count">${count === 1 ? 'פריט אחד אזל' : count ? `${count} אזלו` : 'הכול במלאי'}</span>
+      </summary>
+      <p style="color:var(--muted); margin-top:0;">מסמנים כמה פריטים שרוצים, ואז לוחצים על אחד משני הכפתורים למטה.</p>
+      <div class="stock-row">
+        <button class="chip-btn" data-stock-select="all">סימון הכול</button>
+        <button class="chip-btn" data-stock-select="none">ניקוי הסימון</button>
+      </div>
+      <div class="stock-grid">
+        ${items.map(it => `
+          <label class="stock-item ${outOfStock.has(it.id) ? 'out' : ''}">
+            <input type="checkbox" class="stock-pick" value="${it.id}">
+            <span>${it.emoji} ${esc(it.name)}</span>
+            ${outOfStock.has(it.id) ? '<b>אזל</b>' : ''}
+          </label>`).join('')}
+      </div>
+      <div class="stock-row">
+        <button class="btn secondary" data-stock-act="out" disabled>אזל מהמלאי</button>
+        <button class="btn" data-stock-act="in" disabled>חזר למלאי</button>
+      </div>
+    </details>`;
 }
 
 // כל המשימות של היום: מצב + טיימר בדקות / נעילה / פתיחה / סימון כבוצע (גובר על ההגדרה הקבועה, להיום בלבד)
