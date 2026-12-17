@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v7';
+const CACHE_NAME = 'kids-tasks-v8';
 const APP_SHELL = [
   './',
   './index.html',

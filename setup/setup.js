@@ -40,6 +40,7 @@ function showSignIn() {
       <h2>הגדרת המשפחה 👨‍👩‍👧‍👦</h2>
       <p>כדי להתחיל, יש להתחבר עם חשבון Google.</p>
       <button class="btn" id="google-signin">התחברות עם Google</button>
+      <p><a href="../about/index.html">ℹ️ פעם ראשונה? איך מתחילים</a></p>
     </div>
   `;
   document.getElementById('google-signin').addEventListener('click', async () => {
@@ -69,6 +70,7 @@ function render() {
     </div>
 
     <button class="btn" id="save-btn">שמירה והמשך ←</button>
+    <div class="link-row"><a href="../about/index.html" target="_blank">ℹ️ איך משתמשים</a></div>
   `;
 
   document.getElementById('fam-name').addEventListener('input', e => state.name = e.target.value);
