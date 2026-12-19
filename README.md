@@ -16,6 +16,10 @@
   כדאי לבטל בנחת: "נקודות מקבלים על מה שעשינו באמת".
 - **🛍️ מלאי בחנות**: מסמנים כמה פריטים יחד ולוחצים "אזל מהמלאי". הם לא מופיעים
   לילדים, כך שאין הבטחה שלא אפשר לקיים.
+- **🛍️ החנות והמשימות שלי** (ניהול ← "החנות והמשימות שלי", `catalog/`): כל משפחה
+  מגדירה פריטי חנות עם שם, אימוג'י ומחיר בנקודות, ומוסיפה משימות משלה לצד הקטלוג
+  הקבוע. משפחה שלא ערכה כלום מקבלת את מחירון ברירת המחדל. מחיקת משימה אישית מסירה
+  אותה גם מהילדים.
 - **חלונית לכל ילד** במסכי הניהול וההגדרה: פותחים רק את הילד שצריך.
 
 טיימר, נעילה, סימון וביטול מהטלפון מגיעים לטאבלט שפתוח על מסך המשימות תוך כחצי
@@ -35,12 +39,16 @@
 ## מבנה נתונים ב-Firestore
 ```
 users/{uid}                        → { familyId }
-families/{familyId}                → { name, ownerUid, createdAt, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId] }
+families/{familyId}                → { name, ownerUid, createdAt, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
 families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points,deadline?,earlyBy?,earlyBonus?}], shopOrders, dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
 families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, early:{taskId:points}, unlocked:{taskId:'open'|'HH:MM'}, homeworkText, bonusAwarded }
 ```
-קטלוג המשימות הקבוע (26 משימות, לבחירת עד 15 לכל ילד) נשאר קובץ סטטי בקוד
-(`js/taskCatalog.js`) ולא ב-Firestore, כי הוא זהה לכל המשפחות ולא משתנה.
+קטלוג המשימות הקבוע (26 משימות, לבחירת עד 15 לכל ילד) וחנות ברירת המחדל נשארים
+קבצים סטטיים בקוד (`js/taskCatalog.js`, `js/shopCatalog.js`). ההתאמה האישית של
+כל משפחה יושבת על מסמך המשפחה: `customTasks` מתווספות לקטלוג הקבוע, ו-`shopItems`
+(אם קיים) מחליף את חנות ברירת המחדל כולה, גם אם הוא ריק. הטעינה נעשית ב-`js/familyCatalog.js`
+(נקרא מ-`getFamilyMeta`). שמות ואימוג'י מנוקים מתווי HTML, והכמות מוגבלת
+(60 פריטים, 40 משימות אישיות).
 
 ## הגדרה חד-פעמית שחובה לעשות: מייל ה-super admin
 פינת "סיפורי סבא" (לוגו, כיתוב, הודעה מתחלפת) מנוהלת במסך נפרד `/superadmin/`.
@@ -68,6 +76,10 @@ families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}
 ב-Firebase Console → Build → Firestore Database → לשונית **Rules**, מדביקים
 את התוכן המעודכן של `firestore.rules` (המקומי אצלכם, עם המייל שערכתם) ולוחצים
 **Publish**. (ראו גם ההערה למעלה לגבי שמירת הקובץ הזה מחוץ ל-repo של GitHub.)
+
+הכללים צריכים לאפשר, מעבר לבידול בין משפחות: משתמש מתחבר רק למשפחה שהוא הבעלים שלה,
+וכתיבה של השדות `shopItems` ו-`customTasks` על מסמך המשפחה (רשימות). כשמוסיפים שדה או
+תת-אוסף חדש במסמך המשפחה, חייבים להוסיף אותו גם לכללים, אחרת הכתיבה תיחסם.
 
 ## הפעלת Google Sign-In
 Build → Authentication → Sign-in method → Google → Enable, ולוודא ב-Settings →
@@ -98,9 +110,11 @@ js/
   main.js             מסך הילדים
   taskCatalog.js       קטלוג 26 המשימות הקבועות
   taskTimer.js         נעילה לפי שעה ובונוס לזריזים
-  shopCatalog.js       פריטי חנות ההפתעות ומחירים
+  shopCatalog.js       פריטי חנות ההפתעות ומחירים (ברירת מחדל)
+  familyCatalog.js     החנות והמשימות האישיות של משפחה: ניקוי, הגבלות וטעינה לקטלוגים
 setup/       index.html, setup.js       הגדרת/עריכת משפחה
 admin/       index.html, admin.js       מסך הורה (משימות היום, נקודות, מלאי, שיעורי בית)
+catalog/     index.html, catalog.js     החנות והמשימות שלי (פריטים, מחירים, משימות אישיות)
 about/       index.html                 "איך משתמשים" - הסבר להורים
 shop/        print.html                 מחירון להדפסה
 superadmin/  index.html, superadmin.js  לוגו/כיתוב "סיפורי סבא" - super admin בלבד
