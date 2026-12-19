@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>החנות והמשימות שלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .cat-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .cat-row input { min-width: 0; }
+  .cat-row .c-emoji { width: 64px; text-align: center; font-size: 1.3rem; flex: none; }
+  .cat-row .c-name { flex: 1; }
+  .cat-row .c-cost { width: 90px; flex: none; }
+  .cat-row .c-del { flex: none; padding: 8px 12px; }
+  .cat-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .cat-note { color: var(--muted); font-size: .92rem; margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+  <div id="app" class="screen"></div>
+  <script type="module" src="catalog.js"></script>
+</body>
+</html>

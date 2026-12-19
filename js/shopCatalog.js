@@ -1,6 +1,6 @@
 // מחירון חנות ההפתעות – מקור אחד גם לאפליקציה וגם למחירון להדפסה (shop/print.html).
 // לשינוי מחיר / הוספת פריט: עורכים כאן בלבד.
-export const SHOP_ITEMS = [
+export const DEFAULT_SHOP_ITEMS = [
   { id: 'stickers',  name: 'חבילת מדבקות',      emoji: '🌟', cost: 90 },
   { id: 'can',       name: 'פחית שתייה',         emoji: '🥤', cost: 120 },
   { id: 'kinder',    name: 'ביצת קינדר',         emoji: '🥚', cost: 120 },
@@ -24,4 +24,7 @@ export const SHOP_ITEMS = [
   { id: 'magnum',    name: 'מגנום / טילון',      emoji: '🍦', cost: 270 },
 ];
 
+// הרשימה "החיה": החנות של המשפחה הנוכחית (ברירת מחדל עד שהמשפחה נטענת).
+// מתעדכנת במקום (splice) ב-applyFamilyCatalog, כך שכל מי שמייבא אותה רואה את הערכים של המשפחה.
+export const SHOP_ITEMS = [...DEFAULT_SHOP_ITEMS];
 export const getShopItem = id => SHOP_ITEMS.find(i => i.id === id);

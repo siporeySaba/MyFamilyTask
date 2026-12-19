@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v8';
+const CACHE_NAME = 'kids-tasks-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './js/firebaseInit.js',
   './js/taskCatalog.js',
   './js/shopCatalog.js',
+  './js/familyCatalog.js',
   './js/taskTimer.js',
   './manifest.json',
   './about/index.html',

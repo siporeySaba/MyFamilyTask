@@ -1,7 +1,7 @@
 // קטלוג המשימות הקבוע - 15 משימות, זהה לכל המשפחות.
 // כרגע כל משימה מיוצגת באימוג'י כ-placeholder לתמונה.
 // כשיהיו תמונות אמיתיות: להחליף `emoji` ב-`imageUrl` ולעדכן את הרינדור ב-taskTile().
-export const TASK_CATALOG = [
+export const DEFAULT_TASKS = [
   // בוקר
   { id: 'brush-teeth',     name: 'צחצוח שיניים',            emoji: '🪥' },
   { id: 'get-dressed',     name: 'התלבשות עצמאית',          emoji: '👕' },
@@ -40,6 +40,9 @@ export const TASK_CATALOG = [
   { id: 'home-on-time',    name: 'חזרה הביתה בזמן',          emoji: '⏱️' },
   { id: 'kind-word',       name: 'מילה טובה',                emoji: '💬' },
 ];
+
+// הרשימה "החיה": משימות ברירת המחדל + המשימות האישיות של המשפחה (מתעדכנת ב-applyFamilyCatalog).
+export const TASK_CATALOG = [...DEFAULT_TASKS];
 
 export function getCatalogTask(id) {
   return TASK_CATALOG.find(t => t.id === id);

@@ -75,6 +75,7 @@ async function render(user) {
     <div class="link-row">
       <a href="../about/index.html">ℹ️ איך משתמשים</a> ·
       <a href="../setup/index.html">עריכת ילדים ומשימות</a> ·
+      <a href="../catalog/index.html">🛍️ החנות והמשימות שלי</a> ·
       <a href="../shop/print.html" target="_blank">🖨️ מחירון חנות ההפתעות להדפסה</a>
     </div>
   `;

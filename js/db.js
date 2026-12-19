@@ -1,5 +1,6 @@
 import { db } from './firebaseInit.js';
 import { getShopItem } from './shopCatalog.js';
+import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
@@ -14,7 +15,10 @@ export function todayStr() {
 // ---------- משפחה ----------
 export async function getFamilyMeta(familyId) {
   const snap = await getDoc(doc(db, 'families', familyId));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  if (!snap.exists()) return null;
+  const meta = { id: snap.id, ...snap.data() };
+  applyFamilyCatalog(meta); // החנות והמשימות האישיות של המשפחה נטענות לקטלוגים
+  return meta;
 }
 
 export async function createFamily(uid, name) {

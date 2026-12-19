@@ -152,6 +152,19 @@
 
 <script type="module">
   import { SHOP_ITEMS } from '../js/shopCatalog.js';
+  import { onAuthChange, getFamilyIdForUser } from '../js/auth.js';
+  import { getFamilyMeta } from '../js/db.js';
+  // מחובר: המחירון של המשפחה. לא מחובר: מחירון ברירת המחדל (הדף נשאר פתוח להדפסה).
+  await new Promise(resolve => {
+    const off = onAuthChange(async user => {
+      off();
+      try {
+        const fid = user && await getFamilyIdForUser(user.uid);
+        if (fid) await getFamilyMeta(fid);
+      } catch (e) { /* נשארים עם ברירת המחדל */ }
+      resolve();
+    });
+  });
   // צבע לכל דרגת מחיר
   const tiers = [
     { max: 100, c: '#a66cff', soft: '#f1e8ff' },

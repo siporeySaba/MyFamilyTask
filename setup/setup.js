@@ -70,7 +70,7 @@ function render() {
     </div>
 
     <button class="btn" id="save-btn">שמירה והמשך ←</button>
-    <div class="link-row"><a href="../about/index.html" target="_blank">ℹ️ איך משתמשים</a></div>
+    <div class="link-row"><a href="../catalog/index.html">🛍️ החנות והמשימות שלי</a> · <a href="../about/index.html" target="_blank">ℹ️ איך משתמשים</a></div>
   `;
 
   document.getElementById('fam-name').addEventListener('input', e => state.name = e.target.value);
