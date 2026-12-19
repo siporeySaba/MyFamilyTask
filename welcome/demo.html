@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המשימות שלי – הדגמה</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Heebo, "Segoe UI", Arial, sans-serif; background: #fff6ec; color: #3b2f2a; padding: 20px 12px 32px; text-align: center; }
+  h1 { font-size: 1.5rem; }
+  #cap { max-width: 560px; margin: 10px auto 18px; min-height: 4.6em; }
+  #cap b { display: block; font-size: 1.2rem; }
+  .stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 22px; }
+  figure figcaption { font-weight: 700; margin-bottom: 6px; }
+  .dev { background: #2e2a28; padding: 10px; border-radius: 26px; }
+  .scr { background: #fffaf3; border-radius: 17px; height: 450px; overflow: hidden; padding: 12px; text-align: right; font-size: .86rem; }
+  .tablet .scr { width: 350px; max-width: calc(100vw - 44px); }
+  .phone .scr { width: 268px; }
+  .t { font-weight: 800; font-size: 1.05rem; margin-bottom: 8px; text-align: center; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #0000000f; padding: 9px 11px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #0000000f; text-align: center; padding: 8px 3px; min-height: 92px; font-size: .78rem; }
+  .tile i { display: block; font-style: normal; font-size: 1.7rem; }
+  .tile.done { background: #dcf5e2; }
+  .tile.off { opacity: .55; }
+  .tile small { display: block; font-weight: 700; color: #c2571f; }
+  .chips { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+  .chip { background: #fff; border-radius: 99px; padding: 3px 11px; box-shadow: 0 2px 8px #0000000f; font-weight: 700; }
+  .btn { display: inline-block; background: #ff8552; color: #fff; border-radius: 99px; padding: 4px 11px; font-weight: 700; font-size: .8rem; }
+  .btn.soft { background: #f2e9dc; color: #3b2f2a; }
+  .hit { outline: 3px solid #ff8552; outline-offset: 2px; animation: hit 1.1s ease-in-out infinite; }
+  @keyframes hit { 50% { outline-color: #ff855240; } }
+  .nav { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .nav button { font: inherit; font-weight: 700; border: 0; border-radius: 99px; padding: 9px 18px; background: #fff; box-shadow: 0 2px 8px #0000001a; cursor: pointer; }
+  .dots { display: flex; gap: 6px; }
+  .dots span { width: 9px; height: 9px; border-radius: 50%; background: #e4d6c4; }
+  .dots span.on { background: #ff8552; }
+</style>
+</head>
+<body>
+  <h1>המשימות שלי ⭐ הדגמה קצרה</h1>
+  <p id="cap"></p>
+  <div class="stage">
+    <figure><figcaption>🧒 הטאבלט של הילדים</figcaption><div class="dev tablet"><div class="scr" id="kid"></div></div></figure>
+    <figure><figcaption>👨‍👩‍👧 הטלפון של ההורה</figcaption><div class="dev phone"><div class="scr" id="adm"></div></div></figure>
+  </div>
+  <div class="nav">
+    <button id="prev">› הקודם</button>
+    <div class="dots" id="dots"></div>
+    <button id="next">הבא ‹</button>
+    <button id="play">▶ ניגון</button>
+  </div>
+<script>
+const tile = ([ic, name, sub], cls = '') => `<div class="tile ${cls}"><i>${ic}</i>${name}<small>${sub}</small></div>`;
+const T = { teeth: ['🪥', 'צחצוח שיניים'], bed: ['🛏️', 'סידור מיטה'], dress: ['👕', 'התלבשות'], bag: ['🎒', 'הכנת תיק'], hw: ['📚', 'שיעורי בית'], pj: ['🌙', 'הכנה לשינה'] };
+const tasks = state => `<div class="t">נועה 🙂</div>
+  <div class="chips"><span class="chip">⭐ ${state.today} היום</span><span class="chip">🎁 45 ליתרה</span></div>
+  <div class="grid">${Object.entries(T).map(([k, v]) => {
+    const s = state[k] || {};
+    return tile([v[0], v[1], s.sub || (s.done ? '✓' : '+5')], (s.done ? 'done ' : '') + (s.cls || ''));
+  }).join('')}</div>`;
+const row = (name, status, btn, hit) => `<div class="card"><div class="row"><b>${name}</b><span>${status}</span></div><div style="margin-top:5px">${btn.map((b, i) => `<span class="btn ${i === hit ? 'hit' : 'soft'}">${b}</span>`).join(' ')}</div></div>`;
+const shop = items => `<div class="t">🎁 חנות ההפתעות</div><div class="chips"><span class="chip">יש לך 45 נקודות</span></div>
+  <div class="grid">${items.map(i => tile(i, i[3] || '')).join('')}</div>`;
+const GOODS = [['🍭', 'סוכריה', '🪙 15'], ['🥨', 'במבה', '🪙 30'], ['🥤', 'פחית', '🪙 40'], ['🍦', 'גלידה', '🪙 60 · עוד 15', 'off'], ['🎬', 'ערב סרט', '🪙 90 · עוד 45', 'off'], ['⚽', 'כדור', '🪙 150 · עוד 105', 'off']];
+const stock = out => `<div class="t">🛍️ מלאי בחנות</div>
+  ${[['🍭 סוכריה'], ['🥨 במבה', 1], ['🥤 פחית', 1], ['🍦 גלידה'], ['🎬 ערב סרט']].map(([n, m]) => `<div class="card row"><span>${out && m ? '☑' : '☐'} ${n}</span>${out && m ? '<b style="color:#c0392b">אזל</b>' : ''}</div>`).join('')}
+  <span class="btn ${out ? '' : 'hit'}">אזל מהמלאי</span> <span class="btn soft">חזר למלאי</span>`;
+
+const scenes = [
+  ['בוחרים מי אני', 'כל ילד נכנס למשימות שלו. ההורה רואה את כולם, כל אחד בחלונית.',
+    `<div class="t">שלום! מי זה? 👋</div><div class="chips"><span class="chip">🏡 120 נקודות משפחתיות</span></div>
+     <div class="grid">${tile(['👧', 'נועה', ''])}${tile(['👦', 'איתי', ''])}${tile(['👶', 'תמר', ''])}</div>
+     <div class="card" style="margin-top:16px">💌 גאים בכם היום! ❤️</div>`,
+    `<div class="t">ניהול – משפחה לדוגמה</div>${['👧 נועה · 🎁 45', '👦 איתי · 🎁 70', '👶 תמר · 🎁 20', '🛍️ מלאי בחנות'].map(x => `<div class="card">‹ <b>${x}</b></div>`).join('')}<div class="card">💌 <b>מילה מאבא ואמא</b><br>גאים בכם היום! ❤️</div>`],
+  ['הילד מסמן משימה', 'לחיצה אחת, והנקודות נספרות. ההורה רואה מה בוצע.',
+    tasks({ today: 10, teeth: { done: 1 }, bed: { done: 1, cls: 'hit' } }),
+    `<div class="t">נועה · משימות היום</div>${row('🪥 צחצוח', '✓ בוצע', ['↩ ביטול'])}${row('🛏️ מיטה', '✓ בוצע', ['↩ ביטול'])}${row('👕 התלבשות', 'פתוח', ['⏱️ טיימר', '✓ בוצע'])}`],
+  ['⏱️ מתחילים להימרח?', 'ההורה מקציב 5 דקות, ועל האריח מופיעה ספירה לאחור.',
+    tasks({ today: 10, teeth: { done: 1 }, bed: { done: 1 }, dress: { sub: '⏰ עוד 5 דק׳', cls: 'hit' } }),
+    `<div class="t">נועה · משימות היום</div>${row('👕 התלבשות', '⏰ עוד 5 דק׳', ['5 דק׳ ⏱️ טיימר', '🔒 נעילה', '✓ בוצע'], 0)}${row('🎒 תיק', 'פתוח', ['⏱️ טיימר', '🔒 נעילה'])}<div class="card">לא הספיק? המשימה ננעלת להיום, ואפשר לפתוח אותה.</div>`],
+  ['↩ סימן בלי לעשות?', 'ההורה מבטל, הסימון יורד מהטאבלט והנקודות איתו.',
+    tasks({ today: 5, teeth: { done: 1 }, bed: { cls: 'hit' } }),
+    `<div class="t">נועה · משימות היום</div>${row('🪥 צחצוח', '✓ בוצע', ['↩ ביטול'])}${row('🛏️ מיטה', 'פתוח', ['↩ ביטול הסימון'], 0)}<div class="card">"נקודות מקבלים על מה שעשינו באמת"</div>`],
+  ['🎁 קונים יחד', 'הילד רואה מחיר וכמה חסר. את הקנייה עושה ההורה.', shop(GOODS),
+    `<div class="t">נועה · 🎁 45 ליתרה</div><div class="card"><b>מימוש תגמול</b><br>🥨 במבה – 30<div style="margin-top:8px"><span class="btn hit">מימוש 🎉</span></div></div><div class="card"><b>⭐ בונוס על התנהגות טובה</b><br><span class="btn soft">+5</span> <span class="btn soft">+10</span> <span class="btn soft">+20</span></div>`],
+  ['🛍️ אזל בבית?', 'ההורה מסמן כמה פריטים יחד, והם נעלמים מהחנות של הילדים.',
+    shop(GOODS.filter(g => !['במבה', 'פחית'].includes(g[1]))), stock(true)],
+  ['📚 שיעורי בית', 'ההורה כותב, והילד רואה את זה בתוך המשימה.',
+    `${tasks({ today: 10, teeth: { done: 1 }, bed: { done: 1 } })}<div class="card hit" style="margin-top:12px"><b>שיעורי בית של נועה</b><br>עמוד 12 בחשבון, ולקרוא פרק אחד.<br><span class="btn">סיימתי! ✓</span></div>`,
+    `<div class="t">נועה</div><div class="card"><b>שיעורי בית להיום</b><br>עמוד 12 בחשבון, ולקרוא פרק אחד.</div><div class="card"><b>השבוע האחרון</b><div style="font-size:1.3rem;letter-spacing:4px">▆▇▅█▇▃▆</div></div>`],
+];
+
+const $ = id => document.getElementById(id);
+let i = 0, timer = null;
+function show(n) {
+  i = (n + scenes.length) % scenes.length;
+  const [title, text, kid, adm] = scenes[i];
+  $('cap').innerHTML = `<b>${title}</b>${text}`;
+  $('kid').innerHTML = kid;
+  $('adm').innerHTML = adm;
+  $('dots').innerHTML = scenes.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
+}
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ ניגון'; }
+$('next').onclick = () => { stop(); show(i + 1); };
+$('prev').onclick = () => { stop(); show(i - 1); };
+$('play').onclick = () => {
+  if (timer) return stop();
+  $('play').textContent = '⏸ עצירה';
+  timer = setInterval(() => show(i + 1), 4500);
+};
+show(0);
+const q = new URLSearchParams(location.search);
+if (q.has('scene')) { show(+q.get('scene')); document.querySelector('.nav').remove(); document.head.insertAdjacentHTML('beforeend', '<style>.hit{animation:none}body{padding:16px 6px 0;overflow:hidden}</style>'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- דף כניסה להתרשמות. עדיין לא מקודם: בלי אינדוקס עד ההשקה -->
+<meta name="robots" content="noindex">
+<title>המשימות שלי – משימות, נקודות והפתעות לילדים</title>
+<meta name="description" content="הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff7ea; --card: #fff; --primary: #ff7a45; --primary-dark: #e85d24; --primary-soft: #ffe6d8;
+    --accent: #4cc38a; --accent-soft: #dff6ea; --text: #3a2c28; --muted: #7d6c66; --line: #f1e3cf;
+    --shadow: 0 2px 4px rgba(120,70,30,.06), 0 10px 24px rgba(120,70,30,.08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: 'Heebo', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+  a { color: var(--primary-dark); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+  .brand { font-weight: 900; font-size: 1.25rem; }
+  .btn { display: inline-block; font: inherit; font-weight: 800; text-decoration: none; border-radius: 999px; padding: 12px 26px; background: var(--primary); color: #fff; box-shadow: 0 6px 0 var(--primary-dark); transition: transform .08s, box-shadow .08s; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--primary-dark); }
+  .btn.small { padding: 8px 18px; font-size: .95rem; box-shadow: 0 4px 0 var(--primary-dark); }
+  .btn.ghost { background: #fff; color: var(--primary-dark); box-shadow: 0 0 0 2px var(--primary-soft); }
+
+  .hero { text-align: center; padding: 36px 0 28px; }
+  .hero h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.2; margin: 0 0 12px; font-weight: 900; }
+  .hero h1 em { font-style: normal; color: var(--primary-dark); }
+  .hero p.lead { font-size: 1.2rem; color: var(--muted); max-width: 620px; margin: 0 auto 24px; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .badge { display: inline-block; background: var(--accent-soft); color: #1f7a50; font-weight: 700; font-size: .85rem; padding: 4px 12px; border-radius: 999px; margin-bottom: 14px; }
+
+  section { padding: 30px 0; }
+  h2 { font-size: 1.7rem; margin: 0 0 6px; font-weight: 900; text-align: center; }
+  .sub { text-align: center; color: var(--muted); margin: 0 auto 22px; max-width: 600px; }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card { background: var(--card); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
+  .card h3 { margin: 6px 0 4px; font-size: 1.15rem; }
+  .card p { margin: 0; color: var(--muted); }
+  .ico { font-size: 2rem; }
+  .step { counter-increment: s; }
+  .step::before { content: counter(s); display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 900; margin-bottom: 4px; }
+  .steps { counter-reset: s; }
+
+  .demo { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 10px; }
+  .demo iframe { display: block; width: 100%; height: 760px; border: 0; border-radius: 20px; background: var(--bg); }
+  @media (max-width: 560px) { .demo iframe { height: 1400px; } }
+
+  .trust { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .trust div { background: var(--primary-soft); border-radius: 18px; padding: 14px 16px; font-weight: 500; }
+
+  .final { text-align: center; background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 34px 20px; margin: 14px 0 30px; }
+  footer { text-align: center; color: var(--muted); font-size: .9rem; padding: 10px 0 36px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">⭐ המשימות שלי</div>
+    <a class="btn small" href="../admin/index.html">כניסת משפחות</a>
+  </header>
+
+  <div class="hero">
+    <span class="badge">גרסת הרצה</span>
+    <h1>הילדים עושים משימות.<br><em>הבית נרגע.</em></h1>
+    <p class="lead">הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון, בלי ויכוחים ובלי לרדוף.</p>
+    <div class="cta">
+      <a class="btn" href="../admin/index.html">כניסת משפחות</a>
+      <a class="btn ghost" href="#demo">רוצים לראות איך זה נראה?</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>איך זה עובד</h2>
+    <p class="sub">שלושה צעדים, ובערב אחד זה רץ.</p>
+    <div class="grid steps">
+      <div class="card step"><h3>מגדירים פעם אחת</h3><p>נכנסים עם חשבון Google, מוסיפים ילדים ובוחרים להם משימות ונקודות.</p></div>
+      <div class="card step"><h3>הילדים מסמנים</h3><p>כל ילד נכנס לאריחים שלו בטאבלט, מסמן מה שעשה ורואה כמה נקודות צבר.</p></div>
+      <div class="card step"><h3>קונים הפתעה</h3><p>הנקודות הופכות להפתעות מחנות שההורים הגדירו. את המימוש עושים ההורים.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <h2>הדגמה קצרה</h2>
+    <p class="sub">הטאבלט של הילדים ומסך ההורים, זה לצד זה. הנתונים בהדגמה בדויים.</p>
+    <div class="demo"><iframe src="demo.html" title="הדגמה של המערכת" loading="lazy"></iframe></div>
+  </section>
+
+  <section>
+    <h2>מה בפנים</h2>
+    <div class="grid">
+      <div class="card"><div class="ico">⏱️</div><h3>טיימר ונעילה</h3><p>"יש לך חמש דקות להתלבש". הספירה לאחור על האריח, והמשימה ננעלת אם לא הסתיימה.</p></div>
+      <div class="card"><div class="ico">⚡</div><h3>בונוס לזריזים</h3><p>נקודות נוספות למי שמסיים לפני השעה שקבעתם.</p></div>
+      <div class="card"><div class="ico">🛍️</div><h3>חנות משלכם</h3><p>פריטים, מחירים ומשימות שמתאימים למשפחה שלכם, ומלאי שאפשר לסמן כשחסר משהו.</p></div>
+      <div class="card"><div class="ico">📚</div><h3>שיעורי בית</h3><p>כותבים את שיעורי הבית של היום, והילד רואה אותם במשימה.</p></div>
+      <div class="card"><div class="ico">✓</div><h3>שליטה להורים</h3><p>מסמנים, מבטלים סימון, מוסיפים בונוס או מממשים הפתעה, גם מהטלפון.</p></div>
+      <div class="card"><div class="ico">💌</div><h3>"מילה מאבא ואמא"</h3><p>הודעה חמה שמופיעה לכל הילדים במסך הראשי.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>בטוח ופשוט</h2>
+    <div class="trust">
+      <div>🔒 כל משפחה רואה רק את הנתונים שלה</div>
+      <div>🔑 כניסה עם חשבון Google, בלי סיסמה נוספת</div>
+      <div>📱 עובד בטאבלט ובטלפון, בלי התקנה מחנות האפליקציות</div>
+      <div>👪 מתאים לכמה ילדים באותה משפחה</div>
+    </div>
+  </section>
+
+  <div class="final">
+    <h2>מוכנים להתחיל?</h2>
+    <p class="sub">נכנסים עם Google, ובתוך דקות מגדירים את המשפחה.</p>
+    <a class="btn" href="../admin/index.html">כניסת משפחות</a>
+    <p style="margin:14px 0 0; font-size:.95rem;"><a href="../about/index.html">איך משתמשים? הסבר קצר ←</a></p>
+  </div>
+
+  <footer>© המשימות שלי · גרסת הרצה</footer>
+</div>
+</body>
+</html>
