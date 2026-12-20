@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v11';
+const CACHE_NAME = 'kids-tasks-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -16,7 +16,7 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {}));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.all(APP_SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => r.ok && cache.put(u, r))))).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
