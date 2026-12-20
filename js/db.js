@@ -4,7 +4,7 @@ import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot, writeBatch
+  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot, writeBatch, deleteField
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function todayStr() {
@@ -74,6 +74,7 @@ export async function listFamilies() {
   const snap = await getDocs(collection(db, 'families'));
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
+export const removeField = () => deleteField();
 export async function setFamilyPlan(familyId, patch) {
   await updateDoc(doc(db, 'families', familyId), patch);
 }

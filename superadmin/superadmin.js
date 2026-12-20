@@ -1,5 +1,5 @@
 import { onAuthChange, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments } from '../js/db.js';
+import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments, removeField } from '../js/db.js';
 import { planStatus, toMs } from '../js/plan.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 
@@ -106,7 +106,7 @@ async function renderAdmin(user) {
           <option value="ending">מסתיימות ב-7 ימים</option>
           <option value="paid">משלמות</option>
           <option value="expired">פג תוקף</option>
-          <option value="legacy">ותיקות</option>
+          <option value="legacy">חינמיות / ותיקות</option>
           <option value="inactive">לא פעילות 7 ימים</option>
         </select>
         <select id="fam-sort">
@@ -124,7 +124,7 @@ async function renderAdmin(user) {
   // ---- משפחות ומנויים ----
   const DAY = 864e5;
   const fmt = ms => ms ? new Date(ms).toLocaleDateString('he-IL') : '-';
-  const label = { legacy: '♾️ ותיקה', trial: '🆓 ניסיון', paid: '💳 משלמת', expired: '⛔ פג' };
+  const label = { legacy: '♾️ חינמית / ותיקה', trial: '🆓 ניסיון', paid: '💳 משלמת', expired: '⛔ פג' };
   let fams = [], payments = [], inviteNotes = {};
   const weekAgo = () => new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
   const endsMs = f => f.st.state === 'legacy' ? Infinity : (f.st.state === 'paid' ? toMs(f.paidUntil) : toMs(f.trialEndsAt));
@@ -156,21 +156,25 @@ async function renderAdmin(user) {
     const mine = payments.filter(p => p.familyId === f.id);
     const paidTotal = mine.reduce((s, p) => s + (p.amount || 0), 0);
     const inv = inviteNotes[f.inviteCode];
-    const email = f.ownerEmail ? `<a href="mailto:${esc(f.ownerEmail)}">${esc(f.ownerEmail)}</a>` : '<i>אין מייל</i> <a href="#" data-act="email" data-id="' + esc(f.id) + '">הוספה</a>';
+    const email = f.ownerEmail ? `<a href="mailto:${esc(f.ownerEmail)}">${esc(f.ownerEmail)}</a>` : '<i>אין מייל</i>';
     return `
       <div style="padding:10px 0; border-top:1px solid #eee;">
         <div><b>${esc(f.name || '(בלי שם)')}</b> · ${label[f.st.state]}${f.st.state === 'legacy' ? '' : ` (${f.st.state === 'expired' ? 'פג' : 'עוד ' + f.st.daysLeft + ' ימים'})`}</div>
         <div style="font-size:.9rem;">✉️ ${email}${inv ? ` · 🔑 הוזמנה: ${esc(inv)}` : ''}</div>
         <div style="color:var(--muted); font-size:.9rem;">נרשמה ${fmt(f.created)}${f.trialEndsAt ? ` · ניסיון עד ${fmt(toMs(f.trialEndsAt))}` : ''}${f.paidUntil ? ` · שולם עד ${fmt(toMs(f.paidUntil))}` : ''} · פעילה לאחרונה ${esc(f.lastActiveAt || '-')} · ילדים ${f.kidCount ?? '-'}${f.adminNote ? ' · 📝 ' + esc(f.adminNote) : ''}</div>
         ${mine.length ? `<details style="font-size:.9rem;"><summary>💰 ${mine.length} תשלומים · סה"כ ${paidTotal} ₪</summary>${mine.map(p => `<div>${fmt(toMs(p.at))} · ${p.amount} ₪ · ${esc(p.method)} · ${p.months} חודשים${p.note ? ' · ' + esc(p.note) : ''}</div>`).join('')}</details>` : ''}
-        ${f.st.state === 'legacy' ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-          <button class="btn ghost" data-act="trial14" data-id="${esc(f.id)}">+14 יום ניסיון</button>
-          <button class="btn ghost" data-act="paid1" data-id="${esc(f.id)}">שילמה: חודש</button>
-          <button class="btn ghost" data-act="paid12" data-id="${esc(f.id)}">שילמה: שנה</button>
-          <button class="btn ghost" data-act="free" data-id="${esc(f.id)}">פטור ללא הגבלה</button>
-          <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">הערה</button>
-        </div>`}
-      </div>`;
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          ${f.st.state === 'legacy'
+            ? `<button class="btn ghost" data-act="trialStart" data-id="${esc(f.id)}">🆓 התחל ניסיון 30 יום</button>`
+            : `<button class="btn ghost" data-act="trial14" data-id="${esc(f.id)}">+14 יום ניסיון</button>
+               <button class="btn ghost" data-act="trial30" data-id="${esc(f.id)}">+30 יום ניסיון</button>`}
+          <button class="btn ghost" data-act="paid1" data-id="${esc(f.id)}">💳 שילמה: חודש</button>
+          <button class="btn ghost" data-act="paid12" data-id="${esc(f.id)}">💳 שילמה: שנה</button>
+          ${f.st.state === 'legacy' ? '' : `<button class="btn ghost" data-act="free" data-id="${esc(f.id)}">♾️ חינמית ללא הגבלה</button>`}
+          <button class="btn ghost" data-act="stop" data-id="${esc(f.id)}">⛔ השעיה (סיים עכשיו)</button>
+          <button class="btn ghost" data-act="email" data-id="${esc(f.id)}">✉️ מייל</button>
+          <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">📝 הערה</button>
+        </div>      </div>`;
   }
 
   function drawFamilies() {
@@ -190,7 +194,10 @@ async function renderAdmin(user) {
       const base = ms => Math.max(now, ms || 0);
       let patch, pay = null;
       const act = b.dataset.act;
-      if (act === 'trial14') patch = { trialEndsAt: new Date(base(toMs(f.trialEndsAt)) + 14 * DAY) };
+      const legacy = f.st.state === 'legacy';
+      if (act === 'trial14' || act === 'trial30') patch = { trialEndsAt: new Date(base(toMs(f.trialEndsAt)) + (act === 'trial14' ? 14 : 30) * DAY) };
+      else if (act === 'trialStart') { if (!confirm('להתחיל למשפחה הזאת ניסיון של 30 יום? אחריו היא תהיה בקריאה בלבד עד שתשלם.')) return; patch = { trialEndsAt: new Date(now + 30 * DAY) }; }
+      else if (act === 'stop') { if (!confirm('להשעות את המשפחה? היא תהיה בקריאה בלבד עד שתפעיל ניסיון או מנוי.')) return; patch = { trialEndsAt: new Date(now - 1000), paidUntil: new Date(now - 1000) }; }
       else if (act === 'paid1' || act === 'paid12') {
         const months = act === 'paid1' ? 1 : 12;
         const amount = prompt(`כמה שולם (₪)? (${months} חודשים)`, months === 1 ? '' : '');
@@ -199,10 +206,10 @@ async function renderAdmin(user) {
         if (method === null) return;
         const note = prompt('הערה לתשלום (אופציונלי):', '') || '';
         const newPaid = new Date(base(toMs(f.paidUntil)) + months * 30.5 * DAY);
-        patch = { paidUntil: newPaid };
+        patch = { paidUntil: newPaid, ...(legacy ? { trialEndsAt: new Date(now - DAY) } : {}) }; // משפחה ותיקה עוברת למנוי: הניסיון נחשב שנגמר
         pay = { familyId: f.id, familyName: f.name, amount: Number(amount) || 0, method, note, months };
-      } else if (act === 'free') { if (!confirm('לתת למשפחה הזאת פטור ללא הגבלה?')) return; patch = { paidUntil: new Date('2100-01-01') }; }
-      else if (act === 'email') { const em = prompt('מייל ההורה:', ''); if (!em) return; patch = { ownerEmail: em.trim().slice(0, 120) }; }
+      } else if (act === 'free') { if (!confirm('להעביר למשפחה הזאת מצב חינמי ללא הגבלה?')) return; patch = { trialEndsAt: removeField(), paidUntil: removeField() }; }
+      else if (act === 'email') { const em = prompt('מייל ההורה:', f.ownerEmail || ''); if (!em) return; patch = { ownerEmail: em.trim().slice(0, 120) }; }
       else { const note = prompt('הערה (עד 200 תווים):', f.adminNote || ''); if (note === null) return; patch = { adminNote: note.slice(0, 200) }; }
       try {
         await setFamilyPlan(f.id, patch);
