@@ -1,5 +1,6 @@
 import { onAuthChange, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite } from '../js/db.js';
+import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan } from '../js/db.js';
+import { planStatus, toMs } from '../js/plan.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 
 const app = document.getElementById('app');
@@ -93,7 +94,56 @@ async function renderAdmin(user) {
       </div>
       <div id="invite-list">טוען...</div>
     </div>
+
+    <div class="card">
+      <h2>👪 משפחות ומנויים</h2>
+      <div id="family-stats" style="margin-bottom:10px;">טוען...</div>
+      <div id="family-list"></div>
+    </div>
   `;
+
+  // ---- משפחות ומנויים ----
+  const DAY = 864e5;
+  const fmt = ms => ms ? new Date(ms).toLocaleDateString('he-IL') : '-';
+  async function renderFamilies() {
+    const stats = document.getElementById('family-stats'), box = document.getElementById('family-list');
+    try {
+      const fams = (await listFamilies()).map(f => ({ ...f, st: planStatus(f), created: toMs(f.createdAt) }))
+        .sort((a, b) => (b.created || 0) - (a.created || 0));
+      const weekAgo = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
+      const count = s => fams.filter(f => f.st.state === s).length;
+      stats.innerHTML = `סה"כ <b>${fams.length}</b> · ותיקות ${count('legacy')} · בניסיון ${count('trial')} · משלמות ${count('paid')} · ניסיון שפג ${count('expired')}<br>
+        הגדירו ילדים: <b>${fams.filter(f => (f.kidCount || 0) > 0).length}</b> · פעילות ב-7 ימים: <b>${fams.filter(f => (f.lastActiveAt || '') >= weekAgo).length}</b>`;
+      const label = { legacy: '♾️ ותיקה', trial: '🆓 ניסיון', paid: '💳 משלמת', expired: '⛔ פג' };
+      box.innerHTML = fams.map(f => `
+        <div style="padding:10px 0; border-top:1px solid #eee;">
+          <div><b>${esc(f.name || '(בלי שם)')}</b> · ${label[f.st.state]}${f.st.state === 'legacy' ? '' : ` (${f.st.state === 'expired' ? 'פג' : 'עוד ' + f.st.daysLeft + ' ימים'})`}</div>
+          <div style="color:var(--muted); font-size:.9rem;">נרשמה ${fmt(f.created)} · פעילה לאחרונה ${esc(f.lastActiveAt || '-')} · ילדים ${f.kidCount ?? '-'}${f.adminNote ? ' · 📝 ' + esc(f.adminNote) : ''}</div>
+          ${f.st.state === 'legacy' ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+            <button class="btn ghost" data-act="trial14" data-id="${esc(f.id)}">+14 יום ניסיון</button>
+            <button class="btn ghost" data-act="paid30" data-id="${esc(f.id)}">שילמה: +חודש</button>
+            <button class="btn ghost" data-act="paid365" data-id="${esc(f.id)}">שילמה: +שנה</button>
+            <button class="btn ghost" data-act="free" data-id="${esc(f.id)}">פטור ללא הגבלה</button>
+            <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">הערה</button>
+          </div>`}
+        </div>`).join('') || 'אין משפחות.';
+      box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async () => {
+        const f = fams.find(x => x.id === b.dataset.id), now = Date.now();
+        const base = ms => Math.max(now, ms || 0);
+        let patch;
+        if (b.dataset.act === 'trial14') patch = { trialEndsAt: new Date(base(toMs(f.trialEndsAt)) + 14 * DAY) };
+        else if (b.dataset.act === 'paid30') patch = { paidUntil: new Date(base(toMs(f.paidUntil)) + 30 * DAY) };
+        else if (b.dataset.act === 'paid365') patch = { paidUntil: new Date(base(toMs(f.paidUntil)) + 365 * DAY) };
+        else if (b.dataset.act === 'free') { if (!confirm('לתת למשפחה הזאת פטור ללא הגבלה?')) return; patch = { paidUntil: new Date('2100-01-01') }; }
+        else { const note = prompt('הערה (עד 200 תווים):', f.adminNote || ''); if (note === null) return; patch = { adminNote: note.slice(0, 200) }; }
+        try { await setFamilyPlan(f.id, patch); renderFamilies(); }
+        catch (err) { alert('העדכון נכשל: ' + err.message); }
+      }));
+    } catch (err) {
+      stats.textContent = 'שגיאה בטעינה: ' + err.message;
+    }
+  }
+  renderFamilies();
 
   const SETUP_URL = new URL('../setup/index.html', location.href).href;
   async function renderInvites() {
@@ -169,6 +219,10 @@ async function renderAdmin(user) {
       catch (err) { if (err.code === 'permission-denied') showAccessDenied(); }
     }, 600);
   });
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function escapeAttr(str) {

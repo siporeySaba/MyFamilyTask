@@ -28,6 +28,7 @@ export async function getKids() { await wait(); return Object.values(kids).map(k
 export async function getKid(_f, kidId) { await wait(); return kids[kidId] ? { ...kids[kidId] } : null; }
 export async function getDay(_f, kidId, date) { await wait(); return { ...dayOf(kidId, date) }; }
 export async function getPoints(_f, kidId) { await wait(); return { ...kids[kidId].points }; }
+export async function touchActivity() {}
 export const normalizeInvite = s => String(s || '').trim().toUpperCase();
 export async function checkInvite() { return 'ok'; }
 export function pointsOf(kid) { return { ...(kid?.points || { lifetime: 0, redeemable: 0, daily: 0 }) }; }

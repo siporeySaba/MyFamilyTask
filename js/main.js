@@ -1,11 +1,12 @@
 import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
+import { planStatus } from './plan.js';
 
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
 const api = DEMO ? await import('./demoDb.js') : await import('./db.js');
-const { getFamilyMeta, getKids, getKid, toggleTask, pointsOf, watchDay, getSipureiSabaConfig, todayStr } = api;
+const { getFamilyMeta, getKids, getKid, toggleTask, pointsOf, watchDay, getSipureiSabaConfig, todayStr, touchActivity } = api;
 
 // חיסכון בקריאות Firestore: נתונים שכמעט לא משתנים (רשימת ילדים, משפחה, הגדרות כלליות)
 // נשמרים בזיכרון לזמן קצר. נקודות ומשימות של ילד נטענות טרי בכל כניסה אליו.
@@ -101,7 +102,10 @@ async function showKidSelect() {
       cached('sipurei', 30 * 60 * 1000, () => getSipureiSabaConfig()),
     ]);
     const familyPoints = family?.familyPoints || 0;
+    touchActivity(currentFamilyId, family);
+    const expired = planStatus(family).state === 'expired';
     app.innerHTML = `
+      ${expired ? `<div class="plan-banner expired">⏰ אי אפשר לסמן משימות כרגע. אפשר לבקש מאבא או אמא לבדוק את ההרשמה.</div>` : ''}
       <header class="hello">
         <h1>שלום! מי זה? 👋</h1>
         <div class="family-chip">🏡 <span class="num">${familyPoints}</span> נקודות משפחתיות</div>

@@ -37,10 +37,43 @@ export async function createFamily(uid, name, inviteCode) {
   const code = normalizeInvite(inviteCode);
   const ref = doc(collection(db, 'families'));
   const batch = writeBatch(db);
-  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code });
+  // 30 יום ניסיון מרגע ההרשמה (הכללים מאמתים שהתאריך הוא בערך 30 יום קדימה)
+  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + 30 * 864e5) });
   batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
   await batch.commit();
   return ref.id;
+}
+
+// פעילות אחרונה: כתיבה אחת ביום למכשיר (למדידה בלבד; נחסמת בשקט אם הניסיון הסתיים)
+export async function touchActivity(familyId, meta) {
+  const today = todayStr();
+  const key = 'act:' + familyId;
+  try {
+    if (localStorage.getItem(key) === today || meta?.lastActiveAt === today) return;
+    await updateFamilyMeta(familyId, { lastActiveAt: today });
+    localStorage.setItem(key, today);
+  } catch { /* לא קריטי */ }
+}
+
+// מחיקת המשפחה וכל הנתונים שלה: ימים, ילדים, המשפחה, וקישור המשתמש (בסדר הזה בגלל כללי האבטחה)
+export async function deleteMyFamily(familyId, uid) {
+  const kids = await getDocs(collection(db, 'families', familyId, 'kids'));
+  for (const k of kids.docs) {
+    const days = await getDocs(collection(db, 'families', familyId, 'kids', k.id, 'days'));
+    for (const d of days.docs) await deleteDoc(d.ref);
+    await deleteDoc(k.ref);
+  }
+  await deleteDoc(doc(db, 'families', familyId));
+  await deleteDoc(doc(db, 'users', uid));
+}
+
+// ---------- ניהול משפחות ומנויים (מנהל על) ----------
+export async function listFamilies() {
+  const snap = await getDocs(collection(db, 'families'));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+export async function setFamilyPlan(familyId, patch) {
+  await updateDoc(doc(db, 'families', familyId), patch);
 }
 
 // ---------- קודי הזמנה (מנהל על) ----------

@@ -1,5 +1,6 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta } from '../js/db.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily } from '../js/db.js';
+import { planBannerHtml } from '../js/plan.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
@@ -49,6 +50,7 @@ async function render(user) {
   const [family, kids] = await Promise.all([getFamilyMeta(familyId), getKids(familyId)]);
   const dayList = await Promise.all(kids.map(k => getDay(familyId, k.id)));
   state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {} };
+  touchActivity(familyId, family);
   draw(user);
 }
 
@@ -79,6 +81,7 @@ function draw(user) {
       <a class="btn ghost" href="../index.html">‹ למסך הילדים</a>
       <h1>ניהול - ${esc(family?.name || '')}</h1>
     </div>
+    ${planBannerHtml(family)}
     <p style="color:var(--muted)">
       ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
       · מחובר כ-${esc(user.email)}
@@ -96,6 +99,13 @@ function draw(user) {
       <textarea id="blessing-text" rows="3" placeholder="למשל: אנחנו גאים בכם היום! ❤️">${esc(family?.blessingText || '')}</textarea>
     </div>
 
+    <details class="card" style="border:1px solid #f1c0c0;">
+      <summary style="cursor:pointer; color:#c0392b; font-weight:700;">🗑️ מחיקת המשפחה והנתונים</summary>
+      <p style="color:var(--muted)">מוחק לצמיתות את המשפחה, הילדים, התמונות, הנקודות וההיסטוריה. אי אפשר לשחזר.</p>
+      <input id="del-confirm" type="text" placeholder="כדי לאשר, הקלידו את שם המשפחה">
+      <button class="btn ghost" id="del-family" style="margin-top:8px;" disabled>מחיקה סופית</button>
+    </details>
+
     <div class="link-row">
       <a href="../about/index.html">ℹ️ איך משתמשים</a> ·
       <a href="../setup/index.html">עריכת ילדים ומשימות</a> ·
@@ -106,6 +116,23 @@ function draw(user) {
 
   window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
+
+  // מחיקת משפחה: דורש הקלדת שם המשפחה ואישור נוסף
+  const delInput = document.getElementById('del-confirm'), delBtn = document.getElementById('del-family');
+  delInput.addEventListener('input', () => { delBtn.disabled = !delInput.value.trim() || delInput.value.trim() !== (family?.name || '').trim(); });
+  delBtn.addEventListener('click', async () => {
+    if (!confirm('למחוק לצמיתות את המשפחה וכל הנתונים שלה? אי אפשר לשחזר.')) return;
+    delBtn.disabled = true; delBtn.textContent = 'מוחק...';
+    try {
+      await deleteMyFamily(familyId, user.uid);
+      try { localStorage.removeItem('fid:' + user.uid); } catch {}
+      alert('המשפחה נמחקה.');
+      location.href = '../welcome/index.html';
+    } catch (err) {
+      delBtn.disabled = false; delBtn.textContent = 'מחיקה סופית';
+      alert('המחיקה נכשלה: ' + err.message);
+    }
+  });
 
   // מלאי בחנות: מסמנים כמה פריטים ומעדכנים את כולם בבת אחת
   const picks = [...app.querySelectorAll('.stock-pick')];

@@ -269,6 +269,7 @@ async function onSave() {
       else await addKid(familyId, payload);
     }
 
+    try { await updateFamilyMeta(familyId, { kidCount: state.kids.length }); } catch { /* למדידה בלבד */ }
     location.href = '../index.html';
   } catch (err) {
     alert('שגיאה בשמירה: ' + err.message);

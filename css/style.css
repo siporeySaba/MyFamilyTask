@@ -566,3 +566,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .kid-panel > summary .kid-avatar { margin: 0; flex: none; }
 .kid-title { font-size: 1.3rem; font-weight: 800; overflow-wrap: break-word; }
 .kid-count { margin-inline-start: auto; color: var(--muted); font-size: .9rem; text-align: end; }
+
+/* הודעת מצב מנוי (ניסיון/פג תוקף) */
+.plan-banner { background: #fff6dd; border: 1px solid #f0d58a; color: #7a5b00; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: 700; text-align: center; }
+.plan-banner.expired { background: #fdeaea; border-color: #f1b5b5; color: #a12b2b; }
