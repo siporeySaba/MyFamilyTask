@@ -1,5 +1,5 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getFamilyMeta, getKids, getDay, setHomeworkText, getPoints, redeemPoints, setBlessingText, getFamilyPoints, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta } from '../js/db.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta } from '../js/db.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
@@ -40,15 +40,39 @@ function showSignIn() {
   });
 }
 
+// חיסכון בקריאות Firestore: טוענים הכול פעם אחת בכניסה (משפחה, ילדים, והיום של כל ילד).
+// אחרי פעולה מרעננים רק את הילד שהשתנה (2 קריאות) ומציירים מחדש מהזיכרון, בלי רשת.
+let state = { family: null, kids: [], days: {}, weeks: {} };
+
 async function render(user) {
-  const scrollY = window.scrollY; // שמירה/פעולה לא מקפיצה לראש העמוד
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
-  const family = await getFamilyMeta(familyId);
-  const kids = await getKids(familyId);
-  const familyPoints = await getFamilyPoints(familyId);
+  const [family, kids] = await Promise.all([getFamilyMeta(familyId), getKids(familyId)]);
+  const dayList = await Promise.all(kids.map(k => getDay(familyId, k.id)));
+  state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {} };
+  draw(user);
+}
+
+// רענון ילד אחד אחרי פעולה. withFamily: כשהפעולה יכולה לשנות את המונה המשפחתי (בונוס יום מלא).
+async function refreshKid(kidId, withFamily = false) {
+  const [kid, day, family] = await Promise.all([
+    getKid(familyId, kidId),
+    getDay(familyId, kidId),
+    withFamily ? getFamilyMeta(familyId) : Promise.resolve(state.family),
+  ]);
+  const i = state.kids.findIndex(k => k.id === kidId);
+  if (kid && i >= 0) state.kids[i] = kid;
+  state.days[kidId] = day;
+  delete state.weeks[kidId];
+  state.family = family;
+}
+
+function draw(user) {
+  const scrollY = window.scrollY; // פעולה לא מקפיצה לראש העמוד
+  const { family, kids } = state;
+  const familyPoints = family?.familyPoints || 0;
 
   const outOfStock = new Set(family?.outOfStock || []);
-  const kidCards = await Promise.all(kids.map(kid => renderKidCard(kid, outOfStock)));
+  const kidCards = kids.map(kid => kidCardHtml(kid, outOfStock));
 
   app.innerHTML = `
     <div class="top-bar">
@@ -98,7 +122,8 @@ async function render(user) {
     stockBtns.forEach(b => b.disabled = true);
     try {
       await updateFamilyMeta(familyId, { outOfStock: [...next] });
-      render(user);
+      state.family = { ...state.family, outOfStock: [...next] };
+      draw(user);
     } catch (err) {
       syncStockBtns();
       alert('השמירה נכשלה: ' + err.message);
@@ -111,6 +136,7 @@ async function render(user) {
 
   const blessingTa = document.getElementById('blessing-text');
   blessingTa.addEventListener('input', () => {
+    state.family = { ...state.family, blessingText: blessingTa.value };
     clearTimeout(debounceTimers.blessing);
     debounceTimers.blessing = setTimeout(() => setBlessingText(familyId, blessingTa.value), 600);
   });
@@ -124,7 +150,8 @@ async function render(user) {
     btn.disabled = true;
     try {
       await setOrderStatus(familyId, kidId, order, orderAct);
-      render(user);
+      await refreshKid(kidId);
+      draw(user);
     } catch (err) {
       btn.disabled = false;
       alert('השמירה נכשלה: ' + err.message);
@@ -152,7 +179,8 @@ async function render(user) {
         if (!confirm(`לסמן ש${kid.name} ביצע/ה את המשימה ולתת את הנקודות?`)) { btn.disabled = false; return; }
         await toggleTask(familyId, kidId, taskId, true, undefined, { byParent: true });
       }
-      render(user);
+      await refreshKid(kidId, ttAct === 'done' || ttAct === 'undo');
+      draw(user);
     } catch (err) {
       btn.disabled = false;
       alert('השמירה נכשלה: ' + err.message);
@@ -161,7 +189,18 @@ async function render(user) {
 
   kids.forEach(kid => {
     const ta = document.getElementById('hw-' + kid.id);
+    app.querySelectorAll(`[data-week="${kid.id}"]`).forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        state.weeks[kid.id] = await getRecentDays(familyId, kid.id, 7);
+        draw(user);
+      } catch (err) {
+        b.disabled = false;
+        alert('הטעינה נכשלה: ' + err.message);
+      }
+    }));
     ta.addEventListener('input', () => {
+      state.days[kid.id] = { ...state.days[kid.id], homeworkText: ta.value };
       clearTimeout(debounceTimers[kid.id]);
       debounceTimers[kid.id] = setTimeout(() => setHomeworkText(familyId, kid.id, ta.value), 600);
     });
@@ -201,7 +240,8 @@ async function render(user) {
       grantBtn.disabled = true;
       try {
         await grantPoints(familyId, kid.id, amount);
-        render(user);
+        await refreshKid(kid.id);
+        draw(user);
       } catch (err) {
         grantBtn.disabled = false;
         alert('השמירה נכשלה: ' + err.message);
@@ -216,7 +256,8 @@ async function render(user) {
         try {
           const { order } = await buyItem(familyId, kid.id, it.id);
           await setOrderStatus(familyId, kid.id, order.id, 'delivered');
-          render(user);
+          await refreshKid(kid.id);
+          draw(user);
         } catch (err) {
           redeemBtn.disabled = false;
           alert(err.message === 'not-enough' ? `ליתרה של ${kid.name} אין מספיק נקודות.` : 'השמירה נכשלה: ' + err.message);
@@ -235,18 +276,15 @@ async function render(user) {
       }
       if (confirm(`להוריד ${amount} נקודות מהיתרה של ${kid.name}? יישארו ${available - amount}.`)) {
         await redeemPoints(familyId, kid.id, amount);
-        render(user);
+        await refreshKid(kid.id);
+        draw(user);
       }
     });
   });
 }
 
-async function renderKidCard(kid, outOfStock) {
-  const [day, points, week] = await Promise.all([
-    getDay(familyId, kid.id),
-    getPoints(familyId, kid.id),
-    getRecentDays(familyId, kid.id, 7),
-  ]);
+// גרף השבוע לא נטען אוטומטית (7 קריאות לכל ילד); נטען רק בלחיצה על "הצגת השבוע האחרון".
+function weekHtml(kid, week) {
   const ids = (kid.selectedTasks || []).map(t => t.taskId);
   const dayNames = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
   const bars = week.map((d, i) => {
@@ -258,6 +296,13 @@ async function renderKidCard(kid, outOfStock) {
         <div class="wk-lbl">${wd}</div>
       </div>`;
   }).join('');
+  return `<div class="wk-row">${bars}</div>`;
+}
+
+function kidCardHtml(kid, outOfStock) {
+  const day = state.days[kid.id] || { completed: {}, homeworkText: '' };
+  const points = pointsOf(kid);
+  const week = state.weeks[kid.id];
   const pending = (kid.shopOrders || []).filter(o => o.status === 'pending').length;
   return `
     <details class="card kid-panel adm" data-id="${kid.id}" ${openKids.has(kid.id) ? 'open' : ''}>
@@ -266,9 +311,9 @@ async function renderKidCard(kid, outOfStock) {
         <span class="kid-title">${esc(kid.name)}</span>
         <span class="kid-count">${pending ? `🛍️ ${pending} למסירה · ` : ''}🎁 ${points.redeemable}</span>
       </summary>
-      <div class="week">
-        <div class="week-title">השבוע האחרון</div>
-        <div class="wk-row">${bars}</div>
+      <div class="week" data-week-box="${kid.id}">
+        ${week ? `<div class="week-title">השבוע האחרון</div>${weekHtml(kid, week)}`
+               : `<button class="chip-btn" data-week="${kid.id}">📊 הצגת השבוע האחרון</button>`}
       </div>
       <div class="points-row">
         <div class="points-chip">🏆 <span class="num">${points.lifetime}</span> סה"כ (לא מתאפס)</div>

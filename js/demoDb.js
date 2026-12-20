@@ -28,6 +28,12 @@ export async function getKids() { await wait(); return Object.values(kids).map(k
 export async function getKid(_f, kidId) { await wait(); return kids[kidId] ? { ...kids[kidId] } : null; }
 export async function getDay(_f, kidId, date) { await wait(); return { ...dayOf(kidId, date) }; }
 export async function getPoints(_f, kidId) { await wait(); return { ...kids[kidId].points }; }
+export function pointsOf(kid) { return { ...(kid?.points || { lifetime: 0, redeemable: 0, daily: 0 }) }; }
+// בדמו אין עדכונים חיים: רק הערך ההתחלתי
+export function watchDay(_f, kidId, date, onData) {
+  const t = setTimeout(() => onData({ ...dayOf(kidId, date) }), 100);
+  return () => clearTimeout(t);
+}
 export async function getFamilyPoints() { await wait(); return family.familyPoints; }
 export async function getSipureiSabaConfig() { await wait(); return { logoUrl: '', caption: '', announcement: 'היום עולה פרק חדש!' }; }
 

@@ -21,9 +21,15 @@ export function onAuthChange(callback) {
 }
 
 // מחזיר את ה-familyId ששייך למשתמש הזה, או null אם עדיין אין לו משפחה (חדש).
+// ה-familyId של משתמש לא משתנה אחרי שנקבע, ולכן נשמר במכשיר וחוסך קריאה בכל טעינת דף.
+// (אם הערך לא נכון, כללי האבטחה חוסמים את הגישה ממילא.)
 export async function getFamilyIdForUser(uid) {
+  const key = 'fid:' + uid;
+  try { const saved = localStorage.getItem(key); if (saved) return saved; } catch { /* localStorage חסום */ }
   const snap = await getDoc(doc(db, 'users', uid));
-  return snap.exists() ? snap.data().familyId : null;
+  const fid = snap.exists() ? snap.data().familyId : null;
+  if (fid) { try { localStorage.setItem(key, fid); } catch { /* ignore */ } }
+  return fid;
 }
 
 // מקשר בין משתמש שהתחבר לראשונה לבין המשפחה שנוצרה עבורו ב-setup.

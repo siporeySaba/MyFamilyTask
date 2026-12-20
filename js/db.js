@@ -4,7 +4,7 @@ import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction
+  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function todayStr() {
@@ -72,6 +72,16 @@ export async function getDay(familyId, kidId, date = todayStr()) {
   return snap.exists() ? snap.data() : { completed: {}, homeworkText: '' };
 }
 
+// האזנה למסמך היום של ילד: קריאה אחת בהתחלה, ואחר כך רק כשהמסמך באמת משתנה
+// (במקום בדיקה כל 20 שניות). מחזירה פונקציה לעצירת ההאזנה.
+export function watchDay(familyId, kidId, date, onData, onError) {
+  return onSnapshot(
+    doc(db, 'families', familyId, 'kids', kidId, 'days', date),
+    snap => onData(snap.exists() ? snap.data() : { completed: {}, homeworkText: '' }),
+    err => onError && onError(err),
+  );
+}
+
 export async function setDayField(familyId, kidId, patch, date = todayStr()) {
   await setDoc(doc(db, 'families', familyId, 'kids', kidId, 'days', date), patch, { merge: true });
 }
@@ -95,6 +105,12 @@ function rolledPoints(p, currentDate) {
   const base = { lifetime: 0, redeemable: 0, daily: 0, dailyDate: currentDate, ...(p || {}) };
   if (base.dailyDate === currentDate) return base;
   return { ...base, redeemable: (base.redeemable || 0) + (base.daily || 0), daily: 0, dailyDate: currentDate };
+}
+
+// הנקודות להצגה מתוך מסמך הילד שכבר נטען (בלי קריאה נוספת): כולל מעבר יום בזיכרון.
+// הכתיבה של המעבר נעשית ממילא בתוך כל טרנזקציה שמשנה נקודות (rolledPoints).
+export function pointsOf(kid, currentDate = todayStr()) {
+  return rolledPoints(kid?.points, currentDate);
 }
 
 // טרנזקציה: גם אם שני מכשירים נכנסים יחד אחרי חצות, היתרה מתעדכנת פעם אחת בלבד.

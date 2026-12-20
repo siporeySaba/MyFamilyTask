@@ -5,7 +5,18 @@ import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
 const api = DEMO ? await import('./demoDb.js') : await import('./db.js');
-const { getFamilyMeta, getKids, getKid, getDay, toggleTask, getPoints, getFamilyPoints, getSipureiSabaConfig, todayStr } = api;
+const { getFamilyMeta, getKids, getKid, toggleTask, pointsOf, watchDay, getSipureiSabaConfig, todayStr } = api;
+
+// חיסכון בקריאות Firestore: נתונים שכמעט לא משתנים (רשימת ילדים, משפחה, הגדרות כלליות)
+// נשמרים בזיכרון לזמן קצר. נקודות ומשימות של ילד נטענות טרי בכל כניסה אליו.
+const cache = new Map();
+function cached(key, ttlMs, load) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return Promise.resolve(hit.value);
+  return load().then(value => { cache.set(key, { at: Date.now(), value }); return value; });
+}
+let stopDayWatch = null; // עצירת ההאזנה למסמך היום כשיוצאים ממסך המשימות
+function stopWatching() { if (stopDayWatch) { stopDayWatch(); stopDayWatch = null; } }
 
 const app = document.getElementById('app');
 const IDLE_MS = 3 * 60 * 1000; // חזרה למסך "מי זה?" אחרי 3 דקות בלי מגע
@@ -79,15 +90,17 @@ function showNoFamilyYet() {
 
 async function showKidSelect() {
   clearTimeout(idleTimer);
+  stopWatching();
+  clearInterval(timerTick);
   screen = { name: 'kids', date: todayStr() };
   app.innerHTML = loadingHtml();
   try {
-    const [kids, family, familyPoints, sipureiSaba] = await Promise.all([
-      getKids(currentFamilyId),
-      getFamilyMeta(currentFamilyId),
-      getFamilyPoints(currentFamilyId),
-      getSipureiSabaConfig(),
+    const [kids, family, sipureiSaba] = await Promise.all([
+      cached('kids', 2 * 60 * 1000, () => getKids(currentFamilyId)),
+      cached('family', 2 * 60 * 1000, () => getFamilyMeta(currentFamilyId)),
+      cached('sipurei', 30 * 60 * 1000, () => getSipureiSabaConfig()),
     ]);
+    const familyPoints = family?.familyPoints || 0;
     app.innerHTML = `
       <header class="hello">
         <h1>שלום! מי זה? 👋</h1>
@@ -128,17 +141,28 @@ async function showTasks(kidId) {
   clearInterval(timerTick);
   resetIdle();
   app.innerHTML = loadingHtml();
+  stopWatching();
   let kid, day, points;
+  let onDayChange = () => {};
   try {
-    [kid, day, points] = await Promise.all([
+    // קריאה אחת למסמך הילד; מסמך היום נטען בהאזנה (קריאה אחת, ואחר כך רק כשההורה משנה משהו)
+    const dayDate = todayStr();
+    [kid, day] = await Promise.all([
       getKid(currentFamilyId, kidId),
-      getDay(currentFamilyId, kidId),
-      getPoints(currentFamilyId, kidId),
+      new Promise((resolve, reject) => {
+        let first = true;
+        stopDayWatch = watchDay(currentFamilyId, kidId, dayDate, d => {
+          if (first) { first = false; resolve(d); } else onDayChange(d);
+        }, err => { if (first) { first = false; reject(err); } });
+      }),
     ]);
+    points = pointsOf(kid);
   } catch (err) {
+    stopWatching();
     return showError(err, () => showTasks(kidId));
   }
-  if (!kid) return showKidSelect();
+  if (!kid) { stopWatching(); return showKidSelect(); }
+  let homeworkText = day.homeworkText || '';
   const taskIds = kid.selectedTasks || [];
   const completed = { ...(day.completed || {}) };
 
@@ -215,29 +239,34 @@ async function showTasks(kidId) {
     }
   };
   paintTimers();
-  timerTick = setInterval(async () => {
+  // כל 20 שניות רק מצייר מחדש את הספירה לאחור (מקומי, בלי רשת)
+  timerTick = setInterval(() => {
     if (screen.name !== 'tasks' || screen.kidId !== kidId) return clearInterval(timerTick);
-    // כל 20 שניות: בודקים אם ההורה הפעיל טיימר, נעל, שחרר, סימן או ביטל משימה מהטלפון
-    try {
-      const before = edits;
-      const fresh = await getDay(currentFamilyId, kidId);
-      Object.assign(unlocked, fresh.unlocked || {});
-      if (before === edits && !app.querySelector('.task-tile:disabled')) {
-        const changed = taskIds.filter(t => !!fresh.completed?.[t.taskId] !== !!completed[t.taskId]);
-        for (const { taskId } of changed) {
-          completed[taskId] = !!fresh.completed?.[taskId];
-          app.querySelector(`.task-tile[data-task="${taskId}"]`)?.classList.toggle('done', completed[taskId]);
-        }
-        if (changed.length) { updateProgress(); setPoints(await getPoints(currentFamilyId, kidId)); }
-      }
-    } catch {}
     paintTimers();
   }, 20 * 1000);
+  // כשההורה מפעיל טיימר, נועל, משחרר, מסמן או מבטל מהטלפון: מגיע מההאזנה, ללא בדיקה חוזרת
+  onDayChange = async fresh => {
+    if (screen.name !== 'tasks' || screen.kidId !== kidId) return;
+    homeworkText = fresh.homeworkText || '';
+    Object.assign(unlocked, fresh.unlocked || {});
+    if (!app.querySelector('.task-tile:disabled')) {
+      const changed = taskIds.filter(t => !!fresh.completed?.[t.taskId] !== !!completed[t.taskId]);
+      for (const { taskId } of changed) {
+        completed[taskId] = !!fresh.completed?.[taskId];
+        app.querySelector(`.task-tile[data-task="${taskId}"]`)?.classList.toggle('done', completed[taskId]);
+      }
+      if (changed.length) {
+        updateProgress();
+        try { setPoints(pointsOf(await getKid(currentFamilyId, kidId))); } catch {}
+      }
+    }
+    paintTimers();
+  };
 
   document.getElementById('back-btn').addEventListener('click', showKidSelect);
   document.getElementById('shop-btn').addEventListener('click', () => showShop(kidId));
 
-  let edits = 0; // כדי שרענון ברקע לא ידרוס סימון שנעשה תוך כדי
+  let edits = 0;
 
   // סימון מהיר: המסך מתעדכן מיד, השמירה רצה ברקע. אם נכשלה – חוזר אחורה.
   async function setTask(taskId, forceDone) {
@@ -275,7 +304,7 @@ async function showTasks(kidId) {
       const taskId = tile.dataset.task;
       if (tile.classList.contains('locked')) return toast(LOCKED_MSG);
       const cat = getCatalogTask(taskId);
-      if (cat && cat.special === 'homework') return openHomeworkModal(kidId, kid.name, !!completed[taskId], setTask);
+      if (cat && cat.special === 'homework') return openHomeworkModal(kid.name, !!completed[taskId], setTask, homeworkText);
       setTask(taskId);
     });
   });
@@ -283,10 +312,10 @@ async function showTasks(kidId) {
 
 const LOCKED_MSG = 'הזמן למשימה הזאת נגמר 🔒 אפשר לבקש מאבא או אמא לפתוח';
 
-async function openHomeworkModal(kidId, kidName, isDone, setTask) {
+// הטקסט מגיע מההאזנה למסמך היום (כבר נטען), בלי קריאה נוספת
+function openHomeworkModal(kidName, isDone, setTask, homeworkText) {
   const slot = document.getElementById('homework-modal-slot');
-  let day;
-  try { day = await getDay(currentFamilyId, kidId); } catch { day = {}; }
+  const day = { homeworkText };
   slot.innerHTML = `
     <div class="modal-backdrop" id="hw-backdrop">
       <div class="modal">
@@ -313,9 +342,12 @@ async function showShop(kidId) {
   screen = { name: 'shop', kidId, date: todayStr() };
   resetIdle();
   app.innerHTML = loadingHtml();
+  stopWatching();
+  clearInterval(timerTick);
   let kid, points, family;
   try {
-    [kid, points, family] = await Promise.all([getKid(currentFamilyId, kidId), getPoints(currentFamilyId, kidId), getFamilyMeta(currentFamilyId)]);
+    [kid, family] = await Promise.all([getKid(currentFamilyId, kidId), cached('family', 2 * 60 * 1000, () => getFamilyMeta(currentFamilyId))]);
+    points = pointsOf(kid);
   } catch (err) {
     return showError(err, () => showShop(kidId));
   }
