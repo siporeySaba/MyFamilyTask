@@ -4,7 +4,7 @@ import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot
+  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function todayStr() {
@@ -21,10 +21,47 @@ export async function getFamilyMeta(familyId) {
   return meta;
 }
 
-export async function createFamily(uid, name) {
+export const normalizeInvite = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+
+// בדיקת קוד הזמנה לפני יצירת משפחה: 'ok' | 'used' | 'missing'
+export async function checkInvite(code) {
+  code = normalizeInvite(code);
+  if (!/^[A-Z0-9-]{8,40}$/.test(code)) return 'missing';
+  const snap = await getDoc(doc(db, 'invites', code));
+  if (!snap.exists()) return 'missing';
+  return snap.data().usedBy ? 'used' : 'ok';
+}
+
+// הרשמה בהזמנה בלבד: יצירת המשפחה וצריכת הקוד בכתיבה אחת (batch).
+export async function createFamily(uid, name, inviteCode) {
+  const code = normalizeInvite(inviteCode);
   const ref = doc(collection(db, 'families'));
-  await setDoc(ref, { name, ownerUid: uid, createdAt: serverTimestamp() });
+  const batch = writeBatch(db);
+  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code });
+  batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
+  await batch.commit();
   return ref.id;
+}
+
+// ---------- קודי הזמנה (מנהל על) ----------
+export function newInviteCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // בלי תווים מבלבלים (O/0, I/1)
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const s = Array.from(bytes, b => chars[b % chars.length]).join('');
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+}
+export async function createInvite(note) {
+  const code = newInviteCode();
+  await setDoc(doc(db, 'invites', code), { usedBy: null, note: String(note || '').slice(0, 80), createdAt: serverTimestamp() });
+  return code;
+}
+export async function listInvites() {
+  const snap = await getDocs(collection(db, 'invites'));
+  return snap.docs.map(d => ({ code: d.id, ...d.data() }))
+    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+}
+export async function deleteInvite(code) {
+  await deleteDoc(doc(db, 'invites', code));
 }
 
 export async function updateFamilyMeta(familyId, patch) {

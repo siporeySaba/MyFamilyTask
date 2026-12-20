@@ -1,5 +1,5 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily } from '../js/auth.js';
-import { getFamilyMeta, getKids, createFamily, updateFamilyMeta, addKid, updateKid, deleteKid } from '../js/db.js';
+import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid } from '../js/db.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 import { TASK_CATALOG } from '../js/taskCatalog.js';
 
@@ -10,6 +10,8 @@ let currentUser = null;
 let familyId = null; // null = משפחה חדשה שעוד לא נוצרה
 let state = { name: '', kids: [] };
 let removedKidIds = [];
+// קוד הזמנה: אפשר להגיע עם קישור ‎?code=XXXX-XXXX-XXXX‎ והשדה יתמלא לבד
+let inviteCode = new URLSearchParams(location.search).get('code') || '';
 const openKids = new WeakSet(); // אילו חלוניות ילדים פתוחות, נשמר בין רינדורים
 
 onAuthChange(async (user) => {
@@ -56,6 +58,15 @@ function render() {
   app.innerHTML = `
     <h1>הגדרת המשפחה 👨‍👩‍👧‍👦</h1>
 
+    ${familyId ? '' : `
+    <div class="card">
+      <div class="field">
+        <label>🔑 קוד הזמנה</label>
+        <input id="invite-code" type="text" dir="ltr" placeholder="XXXX-XXXX-XXXX" autocomplete="off" value="${escapeAttr(inviteCode)}">
+        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">ההרשמה כרגע בהזמנה בלבד. הקוד נשלח אליך אישית. אין קוד? אפשר לבקש ממי ששלח לך את הקישור.</p>
+      </div>
+    </div>`}
+
     <div class="card">
       <div class="field">
         <label>שם המשפחה</label>
@@ -74,6 +85,7 @@ function render() {
   `;
 
   document.getElementById('fam-name').addEventListener('input', e => state.name = e.target.value);
+  document.getElementById('invite-code')?.addEventListener('input', e => inviteCode = e.target.value);
   document.getElementById('add-kid-btn').addEventListener('click', () => {
     const kid = { id: null, name: '', photoUrl: '', selectedTasks: [], dailyBonus: 5 };
     state.kids.push(kid);
@@ -209,6 +221,16 @@ function renderKids() {
 }
 
 async function onSave() {
+  if (!familyId) {
+    if (!inviteCode.trim()) { alert('נא להזין קוד הזמנה'); return; }
+    try {
+      const st = await checkInvite(inviteCode);
+      if (st === 'missing') { alert('קוד ההזמנה לא נמצא. בדקו שהוקלד נכון.'); return; }
+      if (st === 'used') { alert('קוד ההזמנה הזה כבר נוצל. אפשר לבקש קוד חדש.'); return; }
+    } catch (err) {
+      alert('לא הצלחנו לבדוק את הקוד: ' + err.message); return;
+    }
+  }
   if (!state.name.trim()) { alert('נא להזין שם משפחה'); return; }
   if (state.kids.length === 0) { alert('נא להוסיף לפחות ילד אחד'); return; }
   const unnamed = state.kids.find(kid => !kid.name.trim());
@@ -227,7 +249,7 @@ async function onSave() {
     if (!familyId) {
       // משפחה חדשה: קודם יוצרים את המשפחה, אח"כ מקשרים את המשתמש אליה,
       // ורק אז יוצרים ילדים (חייב להיות בסדר הזה בגלל ה-Security Rules).
-      familyId = await createFamily(currentUser.uid, state.name.trim());
+      familyId = await createFamily(currentUser.uid, state.name.trim(), inviteCode);
       await linkUserToFamily(currentUser.uid, familyId);
     } else {
       await updateFamilyMeta(familyId, { name: state.name.trim() });
