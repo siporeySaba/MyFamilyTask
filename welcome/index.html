@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- דף כניסה להתרשמות. עדיין לא מקודם: בלי אינדוקס עד ההשקה -->
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff7ea">
 <title>המשימות שלי – משימות, נקודות והפתעות לילדים</title>
 <meta name="description" content="הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,118 +13,494 @@
 <style>
   :root {
     --bg: #fff7ea; --card: #fff; --primary: #ff7a45; --primary-dark: #e85d24; --primary-soft: #ffe6d8;
-    --accent: #4cc38a; --accent-soft: #dff6ea; --text: #3a2c28; --muted: #7d6c66; --line: #f1e3cf;
-    --shadow: 0 2px 4px rgba(120,70,30,.06), 0 10px 24px rgba(120,70,30,.08);
+    --accent: #4cc38a; --accent-dark: #1f7a50; --accent-soft: #dff6ea; --gold: #ffc533;
+    --text: #3a2c28; --muted: #7d6c66; --line: #f1e3cf; --night: #2a1d1a;
+    --shadow: 0 2px 4px rgba(120,70,30,.06), 0 14px 34px rgba(120,70,30,.12);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; font-family: 'Heebo', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+  body { margin: 0; font-family: 'Heebo', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; overflow-x: hidden; }
   a { color: var(--primary-dark); }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; position: relative; }
 
-  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
-  .brand { font-weight: 900; font-size: 1.25rem; }
-  .btn { display: inline-block; font: inherit; font-weight: 800; text-decoration: none; border-radius: 999px; padding: 12px 26px; background: var(--primary); color: #fff; box-shadow: 0 6px 0 var(--primary-dark); transition: transform .08s, box-shadow .08s; }
+  /* ---------- סרגל התקדמות גלילה ---------- */
+  .progress { position: fixed; inset: 0 0 auto 0; height: 4px; z-index: 60; background: transparent; }
+  .progress i { display: block; height: 100%; width: 100%; transform-origin: right; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, var(--gold), var(--primary), #ff4f7b); }
+
+  /* ---------- כותרת עליונה ---------- */
+  header.top { position: sticky; top: 0; z-index: 50; transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
+  header.top.scrolled { background: rgba(255,247,234,.82); backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(120,70,30,.1); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
+  .brand { font-weight: 900; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+  .brand .star { display: inline-block; animation: spin 7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn { position: relative; display: inline-block; font: inherit; font-weight: 800; text-decoration: none; border-radius: 999px; padding: 14px 30px; background: var(--primary); color: #fff; box-shadow: 0 6px 0 var(--primary-dark); transition: transform .08s, box-shadow .08s; overflow: hidden; border: 0; cursor: pointer; }
+  .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(120%); animation: shine 3.4s ease-in-out infinite; }
+  @keyframes shine { 0%, 60% { transform: translateX(120%); } 100% { transform: translateX(-120%); } }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--primary-dark); }
-  .btn.small { padding: 8px 18px; font-size: .95rem; box-shadow: 0 4px 0 var(--primary-dark); }
+  .btn.small { padding: 9px 20px; font-size: .95rem; box-shadow: 0 4px 0 var(--primary-dark); }
   .btn.ghost { background: #fff; color: var(--primary-dark); box-shadow: 0 0 0 2px var(--primary-soft); }
+  .btn.ghost::after { display: none; }
 
-  .hero { text-align: center; padding: 36px 0 28px; }
-  .hero h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.2; margin: 0 0 12px; font-weight: 900; }
-  .hero h1 em { font-style: normal; color: var(--primary-dark); }
-  .hero p.lead { font-size: 1.2rem; color: var(--muted); max-width: 620px; margin: 0 auto 24px; }
-  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-  .badge { display: inline-block; background: var(--accent-soft); color: #1f7a50; font-weight: 700; font-size: .85rem; padding: 4px 12px; border-radius: 999px; margin-bottom: 14px; }
+  /* ---------- גיבור ---------- */
+  .hero { position: relative; padding: 30px 0 70px; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; pointer-events: none; animation: drift 14s ease-in-out infinite alternate; }
+  .blob.b1 { width: 420px; height: 420px; background: #ffb347; top: -120px; right: -100px; }
+  .blob.b2 { width: 360px; height: 360px; background: #7be0b2; bottom: -120px; left: -80px; animation-delay: -5s; }
+  .blob.b3 { width: 260px; height: 260px; background: #ff8fb1; top: 40%; left: 38%; opacity: .35; animation-delay: -9s; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,-30px) scale(1.15); } }
 
-  section { padding: 30px 0; }
-  h2 { font-size: 1.7rem; margin: 0 0 6px; font-weight: 900; text-align: center; }
-  .sub { text-align: center; color: var(--muted); margin: 0 auto 22px; max-width: 600px; }
+  .float { position: absolute; z-index: 1; pointer-events: none; will-change: transform; }
+  .float > span { display: block; font-size: var(--s, 2.2rem); animation: bob var(--d, 6s) ease-in-out infinite alternate; filter: drop-shadow(0 6px 8px rgba(120,70,30,.18)); }
+  @keyframes bob { from { transform: translateY(-10px) rotate(-8deg); } to { transform: translateY(12px) rotate(8deg); } }
 
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-  .card { background: var(--card); border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
-  .card h3 { margin: 6px 0 4px; font-size: 1.15rem; }
-  .card p { margin: 0; color: var(--muted); }
-  .ico { font-size: 2rem; }
-  .step { counter-increment: s; }
-  .step::before { content: counter(s); display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 900; margin-bottom: 4px; }
-  .steps { counter-reset: s; }
+  .hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: 1.05fr 1fr; gap: 30px; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; font-size: .85rem; padding: 5px 14px; border-radius: 999px; margin-bottom: 16px; }
+  .badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(76,195,138,.6); } 50% { box-shadow: 0 0 0 8px rgba(76,195,138,0); } }
+  h1 { font-size: clamp(2.3rem, 6.4vw, 4rem); line-height: 1.12; margin: 0 0 16px; font-weight: 900; letter-spacing: -.5px; }
+  h1 .w { display: inline-block; opacity: 0; transform: translateY(26px) scale(.9); animation: wordIn .7s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: calc(var(--i) * 110ms + 150ms); }
+  @keyframes wordIn { to { opacity: 1; transform: none; } }
+  h1 em.w { font-style: normal; background: linear-gradient(100deg, var(--primary-dark), #ff4f7b, var(--gold), var(--primary-dark)); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: wordIn .7s cubic-bezier(.2,.9,.3,1.3) forwards, grad 5s linear infinite; animation-delay: calc(var(--i) * 110ms + 150ms), 0s; }
+  @keyframes grad { to { background-position: -250% 0; } }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 520px; margin: 0 0 26px; opacity: 0; animation: fade .8s .9s forwards; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; opacity: 0; animation: fade .8s 1.15s forwards; }
+  @keyframes fade { to { opacity: 1; } }
 
-  .demo { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 10px; }
+  /* ---------- טאבלט אינטראקטיבי ---------- */
+  .stage { perspective: 1100px; }
+  .device { position: relative; background: #2b2220; padding: 12px; border-radius: 34px; box-shadow: 0 30px 60px rgba(60,30,10,.35), inset 0 0 0 2px #4a3b37; transform: rotateY(-8deg) rotateX(4deg); transition: transform .4s ease; max-width: 430px; margin-inline: auto; animation: hover 6s ease-in-out infinite alternate; }
+  @keyframes hover { from { translate: 0 -6px; } to { translate: 0 8px; } }
+  .stage:hover .device { transform: rotateY(0) rotateX(0); }
+  .screen { background: var(--bg); border-radius: 24px; padding: 16px 16px 18px; min-height: 380px; position: relative; overflow: hidden; }
+  .scr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .kid { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ffd27a, #ff9a6b); display: grid; place-items: center; font-size: 1.3rem; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+  .pts { background: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 900; box-shadow: var(--shadow); display: flex; align-items: center; gap: 6px; }
+  .pts b { color: var(--primary-dark); font-size: 1.15rem; min-width: 1.6ch; text-align: center; display: inline-block; }
+  .pts.bump { animation: bump .45s; }
+  @keyframes bump { 40% { transform: scale(1.18) rotate(-3deg); } }
+  .bar { height: 12px; background: #fff; border-radius: 999px; overflow: hidden; margin: 6px 0 14px; box-shadow: inset 0 1px 3px rgba(0,0,0,.08); }
+  .bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), #9be15d); transition: width .6s cubic-bezier(.3,1.4,.5,1); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { font: inherit; border: 0; background: #fff; border-radius: 18px; padding: 12px 6px; display: grid; justify-items: center; gap: 4px; cursor: pointer; box-shadow: var(--shadow); font-weight: 700; font-size: .85rem; color: var(--text); position: relative; transition: transform .15s, background .3s; -webkit-tap-highlight-color: transparent; }
+  .tile:hover { transform: translateY(-3px); }
+  .tile .e { font-size: 1.8rem; transition: transform .3s; }
+  .tile .p { font-size: .72rem; color: var(--muted); font-weight: 700; }
+  .tile.done { background: var(--accent-soft); }
+  .tile.done .e { transform: scale(1.15) rotate(-6deg); }
+  .tile.done::after { content: '✓'; position: absolute; top: 6px; inset-inline-start: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; display: grid; place-items: center; animation: pop .45s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes pop { from { transform: scale(0) rotate(-90deg); } }
+  .tile.hint { animation: hint 1.4s ease-in-out infinite; }
+  @keyframes hint { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(255,122,69,.25); } }
+  .reward { margin-top: 14px; background: #fff; border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
+  @property --v { syntax: '<number>'; initial-value: 0; inherits: false; }
+  .reward .ring { --v: 0; width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--v) * 1%), var(--line) 0); display: grid; place-items: center; transition: --v .6s; flex: none; }
+  .reward .ring span { width: 36px; height: 36px; background: #fff; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; }
+  .reward .t { font-weight: 800; font-size: .9rem; line-height: 1.3; }
+  .reward .t small { display: block; color: var(--muted); font-weight: 500; }
+  .reward.ready { background: linear-gradient(100deg, #fff3c4, #ffe0b0); animation: hint 1.2s ease-in-out infinite; }
+  .toast { position: absolute; inset-inline: 16px; bottom: 16px; background: var(--night); color: #fff; border-radius: 16px; padding: 10px 14px; font-weight: 800; text-align: center; transform: translateY(150%); transition: transform .5s cubic-bezier(.3,1.5,.5,1); }
+  .toast.show { transform: none; }
+  .hand { position: absolute; font-size: 2rem; z-index: 5; pointer-events: none; transition: left .7s cubic-bezier(.4,0,.2,1), top .7s cubic-bezier(.4,0,.2,1), opacity .3s; opacity: 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+  .hand.on { opacity: 1; }
+  canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 80; }
+
+  /* ---------- פס מספרים ---------- */
+  .stats { background: linear-gradient(110deg, #ff7a45, #ff4f7b); color: #fff; padding: 38px 0; position: relative; overflow: hidden; }
+  .stats::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.25), transparent 40%), radial-gradient(circle at 80% 80%, rgba(255,214,102,.35), transparent 40%); animation: drift 10s ease-in-out infinite alternate; }
+  .stats .wrap { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); text-align: center; }
+  .stat b { display: block; font-size: clamp(2.4rem, 7vw, 3.6rem); font-weight: 900; line-height: 1.1; }
+  .stat span { font-weight: 700; opacity: .95; }
+
+  /* ---------- כללי מקטעים ---------- */
+  section { padding: 70px 0; position: relative; }
+  h2 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); margin: 0 0 8px; font-weight: 900; text-align: center; line-height: 1.2; }
+  .sub { text-align: center; color: var(--muted); margin: 0 auto 36px; max-width: 600px; font-size: 1.05rem; }
+  .reveal { opacity: 0; transform: translateY(36px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.3,1); transition-delay: calc(var(--d, 0) * 1ms); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ---------- איך זה עובד: ציר זמן ---------- */
+  .timeline { position: relative; display: grid; gap: 22px; max-width: 760px; margin: 0 auto; padding-inline-start: 74px; }
+  .timeline::before { content: ''; position: absolute; inset-block: 10px; inset-inline-start: 26px; width: 4px; border-radius: 4px; background: var(--line); }
+  .timeline .line { position: absolute; inset-inline-start: 26px; top: 10px; width: 4px; height: var(--h, 0px); border-radius: 4px; background: linear-gradient(var(--primary), var(--gold)); box-shadow: 0 0 12px rgba(255,122,69,.6); }
+  .tstep { background: var(--card); border-radius: 24px; padding: 20px 22px; box-shadow: var(--shadow); position: relative; }
+  .tstep .num { position: absolute; inset-inline-start: -74px; top: 14px; width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 4px solid var(--line); display: grid; place-items: center; font-weight: 900; font-size: 1.4rem; color: var(--muted); transition: all .5s; z-index: 2; }
+  .tstep.in .num { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 8px rgba(255,122,69,.18); transform: scale(1.05); }
+  .tstep h3 { margin: 0 0 4px; font-size: 1.25rem; }
+  .tstep p { margin: 0; color: var(--muted); }
+  .tstep .mini { font-size: 1.6rem; margin-inline-start: 6px; display: inline-block; animation: bob 3s ease-in-out infinite alternate; }
+
+  /* ---------- יכולות: רשת כהה עם זוהר ---------- */
+  .dark { background: var(--night); color: #fff; overflow: hidden; }
+  .dark::before { content: ''; position: absolute; inset: -20% -10% auto auto; width: 520px; height: 520px; background: radial-gradient(circle, rgba(255,122,69,.35), transparent 65%); animation: drift 12s ease-in-out infinite alternate; }
+  .dark .sub { color: #cdb9b2; }
+  .bento { position: relative; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .feat { --mx: 50%; --my: 50%; position: relative; background: #392a26; border-radius: 26px; padding: 24px; overflow: hidden; transform-style: preserve-3d; transition: transform .2s ease-out; border: 1px solid rgba(255,255,255,.08); }
+  .feat::before { content: ''; position: absolute; inset: 0; background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255,160,100,.28), transparent 60%); opacity: 0; transition: opacity .3s; }
+  .feat:hover::before { opacity: 1; }
+  .feat .ico { font-size: 2.4rem; display: inline-block; transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
+  .feat:hover .ico { transform: scale(1.25) rotate(-10deg); }
+  .feat h3 { margin: 8px 0 4px; font-size: 1.2rem; position: relative; }
+  .feat p { margin: 0; color: #cdb9b2; position: relative; }
+
+  /* ---------- הדגמה ---------- */
+  .demo { background: var(--card); border-radius: 30px; box-shadow: var(--shadow); padding: 12px; position: relative; }
+  .demo::before { content: ''; position: absolute; inset: -3px; border-radius: 33px; background: conic-gradient(from var(--a, 0deg), var(--primary), var(--gold), var(--accent), #ff4f7b, var(--primary)); z-index: -1; animation: rot 6s linear infinite; filter: blur(.5px); }
+  @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  @keyframes rot { to { --a: 360deg; } }
   .demo iframe { display: block; width: 100%; height: 760px; border: 0; border-radius: 20px; background: var(--bg); }
   @media (max-width: 560px) { .demo iframe { height: 1400px; } }
 
-  .trust { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-  .trust div { background: var(--primary-soft); border-radius: 18px; padding: 14px 16px; font-weight: 500; }
+  /* ---------- סרט מתגלגל ---------- */
+  .marquee { overflow: hidden; padding: 18px 0; background: #fff; border-block: 2px dashed var(--line); direction: ltr; }
+  .marquee .track { display: flex; gap: 14px; width: max-content; animation: scroll 38s linear infinite; }
+  .marquee:hover .track { animation-play-state: paused; }
+  .marquee span { background: var(--primary-soft); border-radius: 999px; padding: 8px 20px; font-weight: 800; white-space: nowrap; direction: rtl; font-size: 1.05rem; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
 
-  .final { text-align: center; background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 34px 20px; margin: 14px 0 30px; }
-  footer { text-align: center; color: var(--muted); font-size: .9rem; padding: 10px 0 36px; }
-  footer a { color: var(--muted); }
+  /* ---------- אמון ---------- */
+  .trust { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .trust div { background: var(--card); border-radius: 22px; padding: 18px; font-weight: 700; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; transition: transform .25s; }
+  .trust div:hover { transform: translateY(-6px) rotate(-1deg); }
+  .trust i { font-style: normal; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); font-size: 1.4rem; flex: none; }
+
+  /* ---------- סיום ---------- */
+  .final { position: relative; text-align: center; border-radius: 34px; padding: 56px 20px; margin: 20px 0 40px; color: #fff; overflow: hidden; background: linear-gradient(120deg, #ff7a45, #ff4f7b, #ffb347, #ff7a45); background-size: 300% 100%; animation: grad 10s linear infinite; box-shadow: 0 24px 50px rgba(255,100,60,.35); }
+  .final h2, .final .sub { color: #fff; }
+  .final .btn { background: #fff; color: var(--primary-dark); box-shadow: 0 6px 0 rgba(0,0,0,.18); }
+  .final .btn::after { background: linear-gradient(110deg, transparent 35%, rgba(255,160,100,.5) 50%, transparent 65%); }
+  .final a.link { color: #fff; }
+  footer { text-align: center; color: var(--muted); font-size: .9rem; padding: 10px 0 40px; }
+
+  /* כפתור צף בנייד */
+  .sticky-cta { position: fixed; inset-inline: 16px; bottom: 16px; z-index: 55; display: none; transform: translateY(140%); transition: transform .4s cubic-bezier(.3,1.4,.5,1); }
+  .sticky-cta.show { transform: none; }
+  .sticky-cta .btn { width: 100%; text-align: center; box-shadow: 0 6px 0 var(--primary-dark), 0 14px 30px rgba(0,0,0,.25); }
+  @media (max-width: 760px) { .sticky-cta { display: block; } }
+
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; text-align: center; }
+    .lead { margin-inline: auto; }
+    .cta { justify-content: center; }
+    .device { transform: none; }
+    .timeline { padding-inline-start: 62px; }
+    .tstep .num { inset-inline-start: -62px; width: 48px; height: 48px; }
+    .timeline::before, .timeline .line { inset-inline-start: 22px; }
+    section { padding: 50px 0; }
+  }
+  @media (max-width: 560px) { .float { display: none; } }
+
+  /* מי שביקש פחות תנועה: הכול סטטי ונקי */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    h1 .w, .lead, .cta, .reveal { opacity: 1 !important; transform: none !important; }
+    .device { transform: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="progress" aria-hidden="true"><i id="prog"></i></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
-  <header class="top">
-    <div class="brand">⭐ המשימות שלי</div>
+<header class="top" id="top">
+  <div class="wrap">
+    <div class="brand"><span class="star">⭐</span> המשימות שלי</div>
     <a class="btn small" href="../admin/index.html">כניסת משפחות</a>
-  </header>
+  </div>
+</header>
 
-  <div class="hero">
-    <span class="badge">גרסת הרצה</span>
-    <h1>הילדים עושים משימות.<br><em>הבית נרגע.</em></h1>
-    <p class="lead">הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון, בלי ויכוחים ובלי לרדוף.</p>
-    <div class="cta">
-      <a class="btn" href="../admin/index.html">כניסת משפחות</a>
-      <a class="btn ghost" href="#demo">רוצים לראות איך זה נראה?</a>
+<!-- ===== גיבור ===== -->
+<div class="hero" id="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="float" data-depth="30" style="top:14%; inset-inline-start:4%; --s:2.6rem; --d:5s;"><span>⭐</span></div>
+  <div class="float" data-depth="-24" style="top:90%; inset-inline-start:34%; --s:2.2rem; --d:7s;"><span>🎈</span></div>
+  <div class="float" data-depth="40" style="top:8%; inset-inline-end:6%; --s:2.4rem; --d:6s;"><span>🏆</span></div>
+  <div class="float" data-depth="-34" style="top:78%; inset-inline-end:4%; --s:2.6rem; --d:8s;"><span>🍦</span></div>
+  <div class="float" data-depth="22" style="top:44%; inset-inline-start:46%; --s:1.8rem; --d:4.5s;"><span>✨</span></div>
+
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="badge">גרסת הרצה</span>
+        <h1><span class="w" style="--i:0">הילדים</span> <span class="w" style="--i:1">עושים</span> <span class="w" style="--i:2">משימות.</span><br><em class="w" style="--i:4">הבית נרגע.</em></h1>
+        <p class="lead">הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון, בלי ויכוחים ובלי לרדוף.</p>
+        <div class="cta">
+          <a class="btn" href="../admin/index.html">כניסת משפחות</a>
+          <a class="btn ghost" href="#demo">רוצים לראות איך זה נראה?</a>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="device" id="device">
+          <div class="screen" id="screen">
+            <div class="scr-top">
+              <div class="kid"><div class="avatar">🧒</div><div>שלום נועה!</div></div>
+              <div class="pts" id="pts">⭐ <b id="ptsNum">0</b></div>
+            </div>
+            <div class="bar"><i id="bar"></i></div>
+            <div class="tiles" id="tiles"></div>
+            <div class="reward" id="reward">
+              <div class="ring" id="ring"><span>🍦</span></div>
+              <div class="t">גלידה בסוף השבוע<small id="rewardSmall">עוד 30 נקודות</small></div>
+            </div>
+            <div class="toast" id="toast"></div>
+            <div class="hand" id="hand">👆</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
+</div>
 
-  <section>
-    <h2>איך זה עובד</h2>
-    <p class="sub">שלושה צעדים, ובערב אחד זה רץ.</p>
-    <div class="grid steps">
-      <div class="card step"><h3>מגדירים פעם אחת</h3><p>נכנסים עם חשבון Google, מוסיפים ילדים ובוחרים להם משימות ונקודות.</p></div>
-      <div class="card step"><h3>הילדים מסמנים</h3><p>כל ילד נכנס לאריחים שלו בטאבלט, מסמן מה שעשה ורואה כמה נקודות צבר.</p></div>
-      <div class="card step"><h3>קונים הפתעה</h3><p>הנקודות הופכות להפתעות מחנות שההורים הגדירו. את המימוש עושים ההורים.</p></div>
+<!-- ===== מספרים ===== -->
+<div class="stats">
+  <div class="wrap">
+    <div class="stat reveal"><b data-count="3">0</b><span>צעדים עד שזה רץ</span></div>
+    <div class="stat reveal" style="--d:120"><b data-count="26">0</b><span>משימות מוכנות לבחירה</span></div>
+    <div class="stat reveal" style="--d:240"><b data-count="0">0</b><span>סיסמאות חדשות לזכור</span></div>
+  </div>
+</div>
+
+<!-- ===== איך זה עובד ===== -->
+<section>
+  <div class="wrap">
+    <h2 class="reveal">איך זה עובד</h2>
+    <p class="sub reveal">שלושה צעדים, ובערב אחד זה רץ.</p>
+    <div class="timeline" id="timeline">
+      <div class="line" id="tline"></div>
+      <div class="tstep reveal"><div class="num">1</div><h3>מגדירים פעם אחת <span class="mini">🛠️</span></h3><p>נכנסים עם חשבון Google, מוסיפים ילדים ובוחרים להם משימות ונקודות.</p></div>
+      <div class="tstep reveal"><div class="num">2</div><h3>הילדים מסמנים <span class="mini">👆</span></h3><p>כל ילד נכנס לאריחים שלו בטאבלט, מסמן מה שעשה ורואה כמה נקודות צבר.</p></div>
+      <div class="tstep reveal"><div class="num">3</div><h3>קונים הפתעה <span class="mini">🎁</span></h3><p>הנקודות הופכות להפתעות מחנות שההורים הגדירו. את המימוש עושים ההורים.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="demo">
-    <h2>הדגמה קצרה</h2>
-    <p class="sub">הטאבלט של הילדים ומסך ההורים, זה לצד זה. הנתונים בהדגמה בדויים.</p>
-    <div class="demo"><iframe src="demo.html" title="הדגמה של המערכת" loading="lazy"></iframe></div>
-  </section>
+<!-- ===== סרט פרסים ===== -->
+<div class="marquee" aria-hidden="true">
+  <div class="track" id="track"></div>
+</div>
 
-  <section>
-    <h2>מה בפנים</h2>
-    <div class="grid">
-      <div class="card"><div class="ico">⏱️</div><h3>טיימר ונעילה</h3><p>"יש לך חמש דקות להתלבש". הספירה לאחור על האריח, והמשימה ננעלת אם לא הסתיימה.</p></div>
-      <div class="card"><div class="ico">⚡</div><h3>בונוס לזריזים</h3><p>נקודות נוספות למי שמסיים לפני השעה שקבעתם.</p></div>
-      <div class="card"><div class="ico">🛍️</div><h3>חנות משלכם</h3><p>פריטים, מחירים ומשימות שמתאימים למשפחה שלכם, ומלאי שאפשר לסמן כשחסר משהו.</p></div>
-      <div class="card"><div class="ico">📚</div><h3>שיעורי בית</h3><p>כותבים את שיעורי הבית של היום, והילד רואה אותם במשימה.</p></div>
-      <div class="card"><div class="ico">✓</div><h3>שליטה להורים</h3><p>מסמנים, מבטלים סימון, מוסיפים בונוס או מממשים הפתעה, גם מהטלפון.</p></div>
-      <div class="card"><div class="ico">💌</div><h3>"מילה מאבא ואמא"</h3><p>הודעה חמה שמופיעה לכל הילדים במסך הראשי.</p></div>
+<!-- ===== יכולות ===== -->
+<section class="dark">
+  <div class="wrap">
+    <h2 class="reveal">מה בפנים</h2>
+    <p class="sub reveal">כל מה שצריך כדי שזה יעבוד בבית אמיתי.</p>
+    <div class="bento">
+      <div class="feat reveal"><div class="ico">⏱️</div><h3>טיימר ונעילה</h3><p>"יש לך חמש דקות להתלבש". הספירה לאחור על האריח, והמשימה ננעלת אם לא הסתיימה.</p></div>
+      <div class="feat reveal" style="--d:100"><div class="ico">⚡</div><h3>בונוס לזריזים</h3><p>נקודות נוספות למי שמסיים לפני השעה שקבעתם.</p></div>
+      <div class="feat reveal" style="--d:200"><div class="ico">🛍️</div><h3>חנות משלכם</h3><p>פריטים, מחירים ומשימות שמתאימים למשפחה שלכם, ומלאי שאפשר לסמן כשחסר משהו.</p></div>
+      <div class="feat reveal"><div class="ico">📚</div><h3>שיעורי בית</h3><p>כותבים את שיעורי הבית של היום, והילד רואה אותם במשימה.</p></div>
+      <div class="feat reveal" style="--d:100"><div class="ico">✓</div><h3>שליטה להורים</h3><p>מסמנים, מבטלים סימון, מוסיפים בונוס או מממשים הפתעה, גם מהטלפון.</p></div>
+      <div class="feat reveal" style="--d:200"><div class="ico">💌</div><h3>"מילה מאבא ואמא"</h3><p>הודעה חמה שמופיעה לכל הילדים במסך הראשי.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section>
-    <h2>בטוח ופשוט</h2>
+<!-- ===== הדגמה ===== -->
+<section id="demo">
+  <div class="wrap">
+    <h2 class="reveal">הדגמה חיה</h2>
+    <p class="sub reveal">הטאבלט של הילדים ומסך ההורים, זה לצד זה. אפשר ללחוץ ולנסות. הנתונים בהדגמה בדויים.</p>
+    <div class="demo reveal"><iframe src="demo.html" title="הדגמה של המערכת" loading="lazy"></iframe></div>
+  </div>
+</section>
+
+<!-- ===== אמון ===== -->
+<section style="padding-top:10px;">
+  <div class="wrap">
+    <h2 class="reveal">בטוח ופשוט</h2>
+    <p class="sub reveal">פרטיות קודם. הבית שלכם נשאר שלכם.</p>
     <div class="trust">
-      <div>🔒 כל משפחה רואה רק את הנתונים שלה</div>
-      <div>🔑 כניסה עם חשבון Google, בלי סיסמה נוספת</div>
-      <div>📱 עובד בטאבלט ובטלפון, בלי התקנה מחנות האפליקציות</div>
-      <div>👪 מתאים לכמה ילדים באותה משפחה</div>
+      <div class="reveal"><i>🔒</i>כל משפחה רואה רק את הנתונים שלה</div>
+      <div class="reveal" style="--d:100"><i>🔑</i>כניסה עם חשבון Google, בלי סיסמה נוספת</div>
+      <div class="reveal" style="--d:200"><i>📱</i>עובד בטאבלט ובטלפון, בלי התקנה מחנות האפליקציות</div>
+      <div class="reveal" style="--d:300"><i>👪</i>מתאים לכמה ילדים באותה משפחה</div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <div class="final">
+<!-- ===== סיום ===== -->
+<div class="wrap">
+  <div class="final reveal" id="final">
     <h2>מוכנים להתחיל?</h2>
     <p class="sub">נכנסים עם Google, ובתוך דקות מגדירים את המשפחה.</p>
-    <a class="btn" href="../admin/index.html">כניסת משפחות</a>
-    <p style="margin:14px 0 0; font-size:.95rem;"><a href="../about/index.html">איך משתמשים? הסבר קצר ←</a></p>
+    <a class="btn" id="finalBtn" href="../admin/index.html">כניסת משפחות</a>
+    <p style="margin:16px 0 0; font-size:.95rem;"><a class="link" href="../about/index.html">איך משתמשים? הסבר קצר ←</a></p>
   </div>
-
   <footer>© המשימות שלי · גרסת הרצה</footer>
 </div>
+
+<div class="sticky-cta" id="sticky"><a class="btn" href="../admin/index.html">כניסת משפחות</a></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+
+  /* ---------- קונפטי על קנבס ---------- */
+  const cv = $('#fx'), cx = cv.getContext('2d');
+  let parts = [], raf = 0;
+  const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+  fit(); addEventListener('resize', fit);
+  function confetti(x, y, n = 50) {
+    if (reduce) return;
+    const colors = ['#ff7a45', '#ffc533', '#4cc38a', '#ff4f7b', '#5cb8ff', '#b784ff'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, g: .28, r: 3 + Math.random() * 3.5, c: colors[i % colors.length], rot: Math.random() * 6, vr: (Math.random() - .5) * .4, life: 80 + Math.random() * 40 });
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(p => p.life > 0 && p.y < cv.height + 30);
+    for (const p of parts) {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.rot += p.vr; p.life--;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.globalAlpha = Math.min(1, p.life / 40);
+      cx.fillStyle = p.c; cx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : 0;
+    if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  /* ---------- הטאבלט האינטראקטיבי ---------- */
+  const TASKS = [
+    { e: '🛏️', n: 'סידור מיטה', p: 5 }, { e: '🪥', n: 'צחצוח שיניים', p: 5 }, { e: '🎒', n: 'תיק לבית ספר', p: 5 },
+    { e: '📚', n: 'שיעורי בית', p: 10 }, { e: '🍽️', n: 'עזרה בשולחן', p: 5 }, { e: '🧸', n: 'סידור חדר', p: 0 },
+  ];
+  const GOAL = 30, BONUS = 5;
+  const done = new Set(); let demoDone = false, bonusGiven = false, points = 0, shown = 0, userTouched = false, lastTouch = 0, autoTimer = 0, finishing = false;
+  const tilesEl = $('#tiles');
+  TASKS.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'tile'; b.type = 'button'; b.dataset.i = i;
+    b.innerHTML = `<span class="e">${t.e}</span><span>${t.n}</span><span class="p">${t.p ? '+' + t.p + ' נק׳' : '+5 נק׳'}</span>`;
+    t.p = t.p || 5;
+    tilesEl.appendChild(b);
+    b.addEventListener('click', () => { userTouched = true; lastTouch = Date.now(); toggle(i, true); });
+  });
+  const tiles = $$('.tile');
+  function countTo(target) {
+    const el = $('#ptsNum'), from = shown, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / 450); shown = Math.round(from + (target - from) * k); el.textContent = shown; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    $('#pts').classList.remove('bump'); void $('#pts').offsetWidth; $('#pts').classList.add('bump');
+  }
+  function render() {
+    const req = [0, 1, 2, 3, 4], doneReq = req.filter(i => done.has(i)).length;
+    $('#bar').style.width = (doneReq / req.length * 100) + '%';
+    const pct = Math.min(100, Math.round(points / GOAL * 100));
+    $('#ring').style.setProperty('--v', pct);
+    const left = Math.max(0, GOAL - points);
+    $('#rewardSmall').textContent = left ? `עוד ${left} נקודות` : 'אפשר לקנות! 🎉';
+    $('#reward').classList.toggle('ready', !left);
+    tiles.forEach((t, i) => t.classList.toggle('done', done.has(i)));
+  }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); }
+  function toggle(i, byUser) {
+    if (finishing) return;
+    const was = done.has(i); was ? done.delete(i) : done.add(i);
+    points += (was ? -1 : 1) * TASKS[i].p;
+    const allDone = [0, 1, 2, 3, 4].every(k => done.has(k));
+    if (allDone && !bonusGiven) { bonusGiven = true; points += BONUS; toast('🎉 יום מלא! בונוס +' + BONUS); }
+    else if (!allDone && bonusGiven) { bonusGiven = false; points -= BONUS; }    points = Math.max(0, points);
+    countTo(points); render();
+    const r = tiles[i].getBoundingClientRect();
+    if (!was) confetti(r.left + r.width / 2, r.top + r.height / 2, allDone ? 80 : 12);
+    if (!was && allDone && !byUser) { finishing = true; setTimeout(reset, 4200); }
+  }
+  function reset() { if (!userTouched) { clearInterval(autoTimer); demoDone = true; hand.classList.remove('on'); } done.clear(); points = 0; bonusGiven = false; finishing = false; countTo(0); render(); }
+
+  /* ידית מצביעה שמדגימה לבד */
+  let heroVisible = true;
+  new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; if (!heroVisible) hand.classList.remove('on'); }, { threshold: .25 }).observe($('#screen'));
+  const hand = $('#hand'), screen = $('#screen');
+  function autoStep() {
+    if (reduce || document.hidden || !heroVisible || demoDone) return;
+    if (userTouched && Date.now() - lastTouch < 9000) { hand.classList.remove('on'); return; }
+    userTouched = false;
+    if (finishing) return;
+    const next = [0, 1, 2, 3, 4].find(i => !done.has(i));
+    if (next === undefined) return;
+    const t = tiles[next], sr = screen.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    hand.classList.add('on');
+    hand.style.insetInlineStart = 'auto'; hand.style.left = (tr.left - sr.left + tr.width * .45) + 'px'; hand.style.top = (tr.top - sr.top + tr.height * .45) + 'px';
+    setTimeout(() => { t.classList.add('hint'); }, 300);
+    setTimeout(() => { t.classList.remove('hint'); if (!userTouched) toggle(next, false); hand.classList.remove('on'); }, 1100);
+  }
+  render();
+  if (!reduce) { setTimeout(() => { autoTimer = setInterval(autoStep, 1900); }, 2200); }
+
+  /* ---------- סרט פרסים ---------- */
+  const prizes = ['🍦 גלידה', '🎬 ערב סרט', '🎮 שעת מחשב', '🏞️ יציאה לפארק', '🍕 פיצה משפחתית', '📖 סיפור לפני השינה', '🧁 אפיית עוגיות', '🚲 טיול אופניים', '🎨 יצירה בבית', '🛝 גן שעשועים'];
+  $('#track').innerHTML = [...prizes, ...prizes].map(p => `<span>${p}</span>`).join('');
+
+  /* ---------- חשיפה בגלילה ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in'); io.unobserve(e.target);
+    const c = e.target.querySelector('[data-count]');
+    if (c) countUp(c);
+  }), { threshold: .18 });
+  $$('.reveal').forEach(el => io.observe(el));
+  function countUp(el) {
+    const to = +el.dataset.count, t0 = performance.now();
+    if (reduce || !to) { el.textContent = to; return; }
+    const step = now => { const k = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- גלילה: פס התקדמות, כותרת, ציר זמן, כפתור צף ---------- */
+  const prog = $('#prog'), top = $('#top'), tl = $('#timeline'), tline = $('#tline'), sticky = $('#sticky'), fin = $('#final');
+  let ticking = false;
+  function onScroll() {
+    const h = document.documentElement, max = h.scrollHeight - innerHeight;
+    prog.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+    top.classList.toggle('scrolled', scrollY > 24);
+    const r = tl.getBoundingClientRect();
+    const k = Math.min(1, Math.max(0, (innerHeight * .65 - r.top) / r.height));
+    tline.style.setProperty('--h', (k * (r.height - 20)) + 'px');
+    const fr = fin.getBoundingClientRect();
+    sticky.classList.toggle('show', scrollY > innerHeight * .8 && fr.top > innerHeight * .6);
+    ticking = false;
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+
+  /* ---------- פרלקסה עם העכבר + הטיה ---------- */
+  if (fine && !reduce) {
+    const floats = $$('.float'), hero = $('#hero'), device = $('#device');
+    hero.addEventListener('pointermove', e => {
+      const x = (e.clientX / innerWidth - .5), y = (e.clientY / innerHeight - .5);
+      floats.forEach(f => { const d = +f.dataset.depth; f.style.transform = `translate(${x * d * 2}px, ${y * d * 2}px)`; });
+      device.style.transform = `rotateY(${-8 + x * 14}deg) rotateX(${4 - y * 10}deg)`;
+    });
+    hero.addEventListener('pointerleave', () => { device.style.transform = ''; floats.forEach(f => f.style.transform = ''); });
+    $$('.feat').forEach(c => {
+      c.addEventListener('pointermove', e => {
+        const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        c.style.setProperty('--mx', (px * 100) + '%'); c.style.setProperty('--my', (py * 100) + '%');
+        c.style.transform = `perspective(700px) rotateY(${(px - .5) * -10}deg) rotateX(${(py - .5) * 10}deg) translateY(-4px)`;
+      });
+      c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+    });
+    /* כפתור "מגנטי" בסיום */
+    const fb = $('#finalBtn');
+    fin.addEventListener('pointermove', e => {
+      const r = fb.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy), pull = Math.max(0, 1 - dist / 220);
+      fb.style.transform = `translate(${dx * .25 * pull}px, ${dy * .35 * pull}px)`;
+    });
+    fin.addEventListener('pointerleave', () => { fb.style.transform = ''; });
+  }
+  /* קונפטי כשמגיעים לסיום */
+  const fio = new IntersectionObserver(es => { if (es[0].isIntersecting) { const r = fin.getBoundingClientRect(); confetti(r.left + r.width / 2, Math.max(120, r.top + 40), 60); fio.disconnect(); } }, { threshold: .6 });
+  fio.observe(fin);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hand.classList.remove('on'); });
+})();
+</script>
 </body>
 </html>
