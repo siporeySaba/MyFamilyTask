@@ -32,7 +32,26 @@ function showSignIn() {
   });
 }
 
+// בדיקת הרשאה בשרת (רשימת קודים מותרת רק למנהל העל): חשבון אחר רואה רק הודעת "אין הרשאה".
 async function render(user) {
+  try {
+    await listInvites();
+  } catch (err) {
+    if (err.code === 'permission-denied') {
+      app.innerHTML = `
+        <div style="text-align:center; margin-top:60px;">
+          <h2>אין לך הרשאה לדף הזה 🔒</h2>
+          <p style="color:var(--muted)">הדף מיועד למנהל המערכת בלבד. אם נכנסת עם חשבון לא נכון, אפשר להתנתק ולהתחבר מחדש.</p>
+          <button class="btn" id="signout-btn">התנתקות</button>
+        </div>`;
+      document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
+      return;
+    }
+  }
+  renderAdmin(user);
+}
+
+async function renderAdmin(user) {
   const config = await getSipureiSabaConfig();
   app.innerHTML = `
     <div class="top-bar">
