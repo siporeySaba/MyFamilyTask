@@ -1,5 +1,5 @@
 import { onAuthChange, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan } from '../js/db.js';
+import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments } from '../js/db.js';
 import { planStatus, toMs } from '../js/plan.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 
@@ -98,6 +98,25 @@ async function renderAdmin(user) {
     <div class="card">
       <h2>👪 משפחות ומנויים</h2>
       <div id="family-stats" style="margin-bottom:10px;">טוען...</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <input type="search" id="fam-search" placeholder="חיפוש (שם, מייל, הערה)" style="flex:1; min-width:140px;">
+        <select id="fam-filter">
+          <option value="all">כל המשפחות</option>
+          <option value="trial">בניסיון</option>
+          <option value="ending">מסתיימות ב-7 ימים</option>
+          <option value="paid">משלמות</option>
+          <option value="expired">פג תוקף</option>
+          <option value="legacy">ותיקות</option>
+          <option value="inactive">לא פעילות 7 ימים</option>
+        </select>
+        <select id="fam-sort">
+          <option value="created">חדשות ראשונות</option>
+          <option value="active">פעילות לאחרונה</option>
+          <option value="ends">מסתיימות קודם</option>
+          <option value="name">לפי שם</option>
+        </select>
+        <button class="btn ghost" id="fam-csv">⬇️ ייצוא לאקסל</button>
+      </div>
       <div id="family-list"></div>
     </div>
   `;
@@ -105,44 +124,113 @@ async function renderAdmin(user) {
   // ---- משפחות ומנויים ----
   const DAY = 864e5;
   const fmt = ms => ms ? new Date(ms).toLocaleDateString('he-IL') : '-';
-  async function renderFamilies() {
-    const stats = document.getElementById('family-stats'), box = document.getElementById('family-list');
-    try {
-      const fams = (await listFamilies()).map(f => ({ ...f, st: planStatus(f), created: toMs(f.createdAt) }))
-        .sort((a, b) => (b.created || 0) - (a.created || 0));
-      const weekAgo = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
-      const count = s => fams.filter(f => f.st.state === s).length;
-      stats.innerHTML = `סה"כ <b>${fams.length}</b> · ותיקות ${count('legacy')} · בניסיון ${count('trial')} · משלמות ${count('paid')} · ניסיון שפג ${count('expired')}<br>
-        הגדירו ילדים: <b>${fams.filter(f => (f.kidCount || 0) > 0).length}</b> · פעילות ב-7 ימים: <b>${fams.filter(f => (f.lastActiveAt || '') >= weekAgo).length}</b>`;
-      const label = { legacy: '♾️ ותיקה', trial: '🆓 ניסיון', paid: '💳 משלמת', expired: '⛔ פג' };
-      box.innerHTML = fams.map(f => `
-        <div style="padding:10px 0; border-top:1px solid #eee;">
-          <div><b>${esc(f.name || '(בלי שם)')}</b> · ${label[f.st.state]}${f.st.state === 'legacy' ? '' : ` (${f.st.state === 'expired' ? 'פג' : 'עוד ' + f.st.daysLeft + ' ימים'})`}</div>
-          <div style="color:var(--muted); font-size:.9rem;">נרשמה ${fmt(f.created)} · פעילה לאחרונה ${esc(f.lastActiveAt || '-')} · ילדים ${f.kidCount ?? '-'}${f.adminNote ? ' · 📝 ' + esc(f.adminNote) : ''}</div>
-          ${f.st.state === 'legacy' ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-            <button class="btn ghost" data-act="trial14" data-id="${esc(f.id)}">+14 יום ניסיון</button>
-            <button class="btn ghost" data-act="paid30" data-id="${esc(f.id)}">שילמה: +חודש</button>
-            <button class="btn ghost" data-act="paid365" data-id="${esc(f.id)}">שילמה: +שנה</button>
-            <button class="btn ghost" data-act="free" data-id="${esc(f.id)}">פטור ללא הגבלה</button>
-            <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">הערה</button>
-          </div>`}
-        </div>`).join('') || 'אין משפחות.';
-      box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async () => {
-        const f = fams.find(x => x.id === b.dataset.id), now = Date.now();
-        const base = ms => Math.max(now, ms || 0);
-        let patch;
-        if (b.dataset.act === 'trial14') patch = { trialEndsAt: new Date(base(toMs(f.trialEndsAt)) + 14 * DAY) };
-        else if (b.dataset.act === 'paid30') patch = { paidUntil: new Date(base(toMs(f.paidUntil)) + 30 * DAY) };
-        else if (b.dataset.act === 'paid365') patch = { paidUntil: new Date(base(toMs(f.paidUntil)) + 365 * DAY) };
-        else if (b.dataset.act === 'free') { if (!confirm('לתת למשפחה הזאת פטור ללא הגבלה?')) return; patch = { paidUntil: new Date('2100-01-01') }; }
-        else { const note = prompt('הערה (עד 200 תווים):', f.adminNote || ''); if (note === null) return; patch = { adminNote: note.slice(0, 200) }; }
-        try { await setFamilyPlan(f.id, patch); renderFamilies(); }
-        catch (err) { alert('העדכון נכשל: ' + err.message); }
-      }));
-    } catch (err) {
-      stats.textContent = 'שגיאה בטעינה: ' + err.message;
-    }
+  const label = { legacy: '♾️ ותיקה', trial: '🆓 ניסיון', paid: '💳 משלמת', expired: '⛔ פג' };
+  let fams = [], payments = [], inviteNotes = {};
+  const weekAgo = () => new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
+  const endsMs = f => f.st.state === 'legacy' ? Infinity : (f.st.state === 'paid' ? toMs(f.paidUntil) : toMs(f.trialEndsAt));
+
+  async function loadFamilies() {
+    const [list, pays, invs] = await Promise.all([listFamilies(), listPayments().catch(() => []), listInvites().catch(() => [])]);
+    payments = pays;
+    inviteNotes = Object.fromEntries(invs.map(i => [i.code, i.note || '']));
+    fams = list.map(f => ({ ...f, st: planStatus(f), created: toMs(f.createdAt) }));
   }
+
+  function visibleFamilies() {
+    const q = document.getElementById('fam-search').value.trim().toLowerCase();
+    const flt = document.getElementById('fam-filter').value, sort = document.getElementById('fam-sort').value;
+    const soon = Date.now() + 7 * DAY;
+    let out = fams.filter(f => {
+      const hay = `${f.name || ''} ${f.ownerEmail || ''} ${f.adminNote || ''} ${inviteNotes[f.inviteCode] || ''}`.toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      if (flt === 'ending') return (f.st.state === 'trial' || f.st.state === 'paid') && endsMs(f) <= soon;
+      if (flt === 'inactive') return (f.lastActiveAt || '') < weekAgo();
+      return flt === 'all' || f.st.state === flt;
+    });
+    const by = { created: (a, b) => (b.created || 0) - (a.created || 0), active: (a, b) => (b.lastActiveAt || '').localeCompare(a.lastActiveAt || ''),
+      ends: (a, b) => endsMs(a) - endsMs(b), name: (a, b) => (a.name || '').localeCompare(b.name || '', 'he') };
+    return out.sort(by[sort]);
+  }
+
+  function familyRow(f) {
+    const mine = payments.filter(p => p.familyId === f.id);
+    const paidTotal = mine.reduce((s, p) => s + (p.amount || 0), 0);
+    const inv = inviteNotes[f.inviteCode];
+    const email = f.ownerEmail ? `<a href="mailto:${esc(f.ownerEmail)}">${esc(f.ownerEmail)}</a>` : '<i>אין מייל</i> <a href="#" data-act="email" data-id="' + esc(f.id) + '">הוספה</a>';
+    return `
+      <div style="padding:10px 0; border-top:1px solid #eee;">
+        <div><b>${esc(f.name || '(בלי שם)')}</b> · ${label[f.st.state]}${f.st.state === 'legacy' ? '' : ` (${f.st.state === 'expired' ? 'פג' : 'עוד ' + f.st.daysLeft + ' ימים'})`}</div>
+        <div style="font-size:.9rem;">✉️ ${email}${inv ? ` · 🔑 הוזמנה: ${esc(inv)}` : ''}</div>
+        <div style="color:var(--muted); font-size:.9rem;">נרשמה ${fmt(f.created)}${f.trialEndsAt ? ` · ניסיון עד ${fmt(toMs(f.trialEndsAt))}` : ''}${f.paidUntil ? ` · שולם עד ${fmt(toMs(f.paidUntil))}` : ''} · פעילה לאחרונה ${esc(f.lastActiveAt || '-')} · ילדים ${f.kidCount ?? '-'}${f.adminNote ? ' · 📝 ' + esc(f.adminNote) : ''}</div>
+        ${mine.length ? `<details style="font-size:.9rem;"><summary>💰 ${mine.length} תשלומים · סה"כ ${paidTotal} ₪</summary>${mine.map(p => `<div>${fmt(toMs(p.at))} · ${p.amount} ₪ · ${esc(p.method)} · ${p.months} חודשים${p.note ? ' · ' + esc(p.note) : ''}</div>`).join('')}</details>` : ''}
+        ${f.st.state === 'legacy' ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn ghost" data-act="trial14" data-id="${esc(f.id)}">+14 יום ניסיון</button>
+          <button class="btn ghost" data-act="paid1" data-id="${esc(f.id)}">שילמה: חודש</button>
+          <button class="btn ghost" data-act="paid12" data-id="${esc(f.id)}">שילמה: שנה</button>
+          <button class="btn ghost" data-act="free" data-id="${esc(f.id)}">פטור ללא הגבלה</button>
+          <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">הערה</button>
+        </div>`}
+      </div>`;
+  }
+
+  function drawFamilies() {
+    const stats = document.getElementById('family-stats'), box = document.getElementById('family-list');
+    const count = s => fams.filter(f => f.st.state === s).length;
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    const monthSum = payments.filter(p => toMs(p.at) >= monthStart.getTime()).reduce((s, p) => s + (p.amount || 0), 0);
+    const totalSum = payments.reduce((s, p) => s + (p.amount || 0), 0);
+    stats.innerHTML = `סה"כ <b>${fams.length}</b> · ותיקות ${count('legacy')} · בניסיון ${count('trial')} · משלמות ${count('paid')} · ניסיון שפג ${count('expired')}<br>
+      הגדירו ילדים: <b>${fams.filter(f => (f.kidCount || 0) > 0).length}</b> · פעילות ב-7 ימים: <b>${fams.filter(f => (f.lastActiveAt || '') >= weekAgo()).length}</b><br>
+      הכנסות החודש: <b>${monthSum} ₪</b> · סה"כ: <b>${totalSum} ₪</b>`;
+    const list = visibleFamilies();
+    box.innerHTML = list.map(familyRow).join('') || 'אין משפחות שמתאימות.';
+    box.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async ev => {
+      ev.preventDefault();
+      const f = fams.find(x => x.id === b.dataset.id), now = Date.now();
+      const base = ms => Math.max(now, ms || 0);
+      let patch, pay = null;
+      const act = b.dataset.act;
+      if (act === 'trial14') patch = { trialEndsAt: new Date(base(toMs(f.trialEndsAt)) + 14 * DAY) };
+      else if (act === 'paid1' || act === 'paid12') {
+        const months = act === 'paid1' ? 1 : 12;
+        const amount = prompt(`כמה שולם (₪)? (${months} חודשים)`, months === 1 ? '' : '');
+        if (amount === null) return;
+        const method = prompt('באיזה אופן? (ביט / פייבוקס / העברה / מזומן...)', 'ביט');
+        if (method === null) return;
+        const note = prompt('הערה לתשלום (אופציונלי):', '') || '';
+        const newPaid = new Date(base(toMs(f.paidUntil)) + months * 30.5 * DAY);
+        patch = { paidUntil: newPaid };
+        pay = { familyId: f.id, familyName: f.name, amount: Number(amount) || 0, method, note, months };
+      } else if (act === 'free') { if (!confirm('לתת למשפחה הזאת פטור ללא הגבלה?')) return; patch = { paidUntil: new Date('2100-01-01') }; }
+      else if (act === 'email') { const em = prompt('מייל ההורה:', ''); if (!em) return; patch = { ownerEmail: em.trim().slice(0, 120) }; }
+      else { const note = prompt('הערה (עד 200 תווים):', f.adminNote || ''); if (note === null) return; patch = { adminNote: note.slice(0, 200) }; }
+      try {
+        await setFamilyPlan(f.id, patch);
+        if (pay) await addPayment(pay);
+        await loadFamilies(); drawFamilies();
+      } catch (err) { alert('העדכון נכשל: ' + err.message); }
+    }));
+  }
+
+  function exportCsv() {
+    const rows = [['שם', 'מייל', 'מצב', 'נרשמה', 'ניסיון עד', 'שולם עד', 'פעילה לאחרונה', 'ילדים', 'הוזמנה', 'הערה', 'סה"כ שולם']];
+    for (const f of visibleFamilies()) {
+      const paid = payments.filter(p => p.familyId === f.id).reduce((s, p) => s + (p.amount || 0), 0);
+      rows.push([f.name, f.ownerEmail, label[f.st.state].replace(/^\S+\s/, ''), fmt(f.created), fmt(toMs(f.trialEndsAt)), fmt(toMs(f.paidUntil)), f.lastActiveAt, f.kidCount, inviteNotes[f.inviteCode], f.adminNote, paid]);
+    }
+    const csv = '\ufeff' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `families-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  async function renderFamilies() {
+    try { await loadFamilies(); drawFamilies(); }
+    catch (err) { document.getElementById('family-stats').textContent = 'שגיאה בטעינה: ' + err.message; }
+  }
+  ['fam-search', 'fam-filter', 'fam-sort'].forEach(id => document.getElementById(id).addEventListener('input', () => fams.length && drawFamilies()));
+  document.getElementById('fam-csv').addEventListener('click', exportCsv);
   renderFamilies();
 
   const SETUP_URL = new URL('../setup/index.html', location.href).href;

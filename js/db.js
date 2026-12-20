@@ -33,24 +33,26 @@ export async function checkInvite(code) {
 }
 
 // הרשמה בהזמנה בלבד: יצירת המשפחה וצריכת הקוד בכתיבה אחת (batch).
-export async function createFamily(uid, name, inviteCode) {
+export async function createFamily(uid, name, inviteCode, email) {
   const code = normalizeInvite(inviteCode);
   const ref = doc(collection(db, 'families'));
   const batch = writeBatch(db);
   // 30 יום ניסיון מרגע ההרשמה (הכללים מאמתים שהתאריך הוא בערך 30 יום קדימה)
-  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + 30 * 864e5) });
+  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + 30 * 864e5), ...(email ? { ownerEmail: email } : {}) });
   batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
   await batch.commit();
   return ref.id;
 }
 
 // פעילות אחרונה: כתיבה אחת ביום למכשיר (למדידה בלבד; נחסמת בשקט אם הניסיון הסתיים)
-export async function touchActivity(familyId, meta) {
+// email (אופציונלי, ממסך ההורים): משלים את מייל ההורה במשפחות ותיקות, ליצירת קשר
+export async function touchActivity(familyId, meta, email) {
   const today = todayStr();
   const key = 'act:' + familyId;
   try {
-    if (localStorage.getItem(key) === today || meta?.lastActiveAt === today) return;
-    await updateFamilyMeta(familyId, { lastActiveAt: today });
+    const needEmail = email && !meta?.ownerEmail;
+    if (!needEmail && (localStorage.getItem(key) === today || meta?.lastActiveAt === today)) return;
+    await updateFamilyMeta(familyId, { lastActiveAt: today, ...(needEmail ? { ownerEmail: email } : {}) });
     localStorage.setItem(key, today);
   } catch { /* לא קריטי */ }
 }
@@ -74,6 +76,18 @@ export async function listFamilies() {
 }
 export async function setFamilyPlan(familyId, patch) {
   await updateDoc(doc(db, 'families', familyId), patch);
+}
+// יומן תשלומים (קולקציה נפרדת, נשמרת גם אחרי מחיקת משפחה)
+export async function addPayment(p) {
+  await addDoc(collection(db, 'payments'), {
+    familyId: p.familyId, familyName: String(p.familyName || '').slice(0, 60), amount: Number(p.amount) || 0,
+    method: String(p.method || '').slice(0, 30), note: String(p.note || '').slice(0, 200),
+    months: Number(p.months) || 0, at: new Date(),
+  });
+}
+export async function listPayments() {
+  const snap = await getDocs(collection(db, 'payments'));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
 }
 
 // ---------- קודי הזמנה (מנהל על) ----------

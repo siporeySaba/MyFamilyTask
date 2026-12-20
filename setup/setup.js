@@ -249,7 +249,7 @@ async function onSave() {
     if (!familyId) {
       // משפחה חדשה: קודם יוצרים את המשפחה, אח"כ מקשרים את המשתמש אליה,
       // ורק אז יוצרים ילדים (חייב להיות בסדר הזה בגלל ה-Security Rules).
-      familyId = await createFamily(currentUser.uid, state.name.trim(), inviteCode);
+      familyId = await createFamily(currentUser.uid, state.name.trim(), inviteCode, currentUser.email);
       await linkUserToFamily(currentUser.uid, familyId);
     } else {
       await updateFamilyMeta(familyId, { name: state.name.trim() });

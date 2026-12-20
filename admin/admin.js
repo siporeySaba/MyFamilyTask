@@ -50,7 +50,7 @@ async function render(user) {
   const [family, kids] = await Promise.all([getFamilyMeta(familyId), getKids(familyId)]);
   const dayList = await Promise.all(kids.map(k => getDay(familyId, k.id)));
   state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {} };
-  touchActivity(familyId, family);
+  touchActivity(familyId, family, user.email);
   draw(user);
 }
 

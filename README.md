@@ -39,8 +39,9 @@
 ## מבנה נתונים ב-Firestore
 ```
 users/{uid}                        → { familyId }
+payments/{id}                      → { familyId, familyName, amount, method, note, months, at }  (יומן תשלומים, מנהל על בלבד)
 invites/{CODE}                      → { usedBy:null|uid, familyId?, usedAt?, note, createdAt }  (הרשמה בהזמנה בלבד; נוצר ב-/superadmin/)
-families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, lastActiveAt?, kidCount?, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
+families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, ownerEmail?, lastActiveAt?, kidCount?, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
 families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points,deadline?,earlyBy?,earlyBonus?}], shopOrders, dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
 families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, early:{taskId:points}, unlocked:{taskId:'open'|'HH:MM'}, homeworkText, bonusAwarded }
 ```
