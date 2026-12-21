@@ -56,6 +56,7 @@ function showSignIn() {
 
 function render() {
   app.innerHTML = `
+    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>הגדרת המשפחה</span></div>
     <h1>הגדרת המשפחה 👨‍👩‍👧‍👦</h1>
 
     ${familyId ? '' : `

@@ -77,6 +77,7 @@ function draw(user) {
   const kidCards = kids.map(kid => kidCardHtml(kid, outOfStock));
 
   app.innerHTML = `
+    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>ניהול להורים</span></div>
     <div class="top-bar">
       <a class="btn ghost" href="../index.html">‹ למסך הילדים</a>
       <h1>ניהול - ${esc(family?.name || '')}</h1>

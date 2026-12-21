@@ -265,6 +265,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
   100% { transform: scale(1.4); opacity: 0; }
 }
 
+.adm-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
+.adm-brand img { height: 52px; width: auto; display: block; }
+.adm-brand span { font-weight: 800; color: var(--muted); background: var(--card); border-radius: 999px; padding: 4px 14px; font-size: .9rem; box-shadow: 0 2px 8px rgba(120,70,30,.08); }
+
 /* ---- תקתוקי: הדמות שמלווה את הילד ---- */
 #tk { position: fixed; z-index: 40; inset-inline-start: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: 112px; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: tkbob 3.4s ease-in-out infinite alternate; }
 #tk img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(90,50,20,.25)); }

@@ -53,6 +53,7 @@ function taskRow(t, i) {
 
 function render() {
   app.innerHTML = `
+    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>ניהול להורים</span></div>
     <div class="top-bar">
       <a class="btn ghost" href="../admin/index.html">‹ למסך הניהול</a>
       <h1>החנות והמשימות שלי 🛍️</h1>
