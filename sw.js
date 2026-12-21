@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v16';
+const CACHE_NAME = 'kids-tasks-v17';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './js/shopCatalog.js',
   './js/familyCatalog.js',
   './js/plan.js',
+  './js/mascot.js',
   './js/taskTimer.js',
   './manifest.json',
   './about/index.html',

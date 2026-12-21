@@ -6,7 +6,9 @@
 <!-- דף כניסה להתרשמות. עדיין לא מקודם: בלי אינדוקס עד ההשקה -->
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#fff7ea">
-<title>המשימות שלי – משימות, נקודות והפתעות לילדים</title>
+<title>תקתוקי – משימות, נקודות והפתעות לילדים</title>
+<link rel="icon" href="../assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icons/icon-192.png">
 <meta name="description" content="הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -31,7 +33,15 @@
   header.top { position: sticky; top: 0; z-index: 50; transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
   header.top.scrolled { background: rgba(255,247,234,.82); backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(120,70,30,.1); }
   header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
-  .brand { font-weight: 900; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+  .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .brand .logo-h { display: block; height: 96px; width: auto; transition: height .35s; filter: drop-shadow(0 6px 8px rgba(120,70,30,.15)); }
+  .brand .tag { font-size: 1.05rem; font-weight: 800; color: var(--muted); letter-spacing: .3px; max-height: 1.6em; overflow: hidden; margin-top: -8px; margin-inline-start: 6px; transition: max-height .35s, opacity .35s; }
+  header.top .wrap { transition: padding .35s; }
+  header.top.scrolled .wrap { padding-block: 6px; }
+  header.top.scrolled .brand .logo-h { height: 46px; }
+  header.top.scrolled .brand .tag { max-height: 0; opacity: 0; margin-top: 0; }
+  header.top .btn.small { white-space: nowrap; }
+  @media (max-width: 560px) { .brand .logo-h { height: 62px; } .brand .tag { font-size: .74rem; white-space: nowrap; margin-top: -4px; } header.top .btn.small { padding: 8px 14px; font-size: .88rem; } header.top .wrap { gap: 8px; } }
   .brand .star { display: inline-block; animation: spin 7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -69,7 +79,24 @@
   @keyframes fade { to { opacity: 1; } }
 
   /* ---------- טאבלט אינטראקטיבי ---------- */
-  .stage { perspective: 1100px; }
+  .stage { perspective: 1100px; position: relative; }
+
+  /* ---------- תקתוקי ---------- */
+  .stage { margin-bottom: 96px; }
+  .mascot { position: absolute; z-index: 5; left: 10%; bottom: -128px; width: clamp(120px, 14vw, 150px); cursor: pointer; -webkit-tap-highlight-color: transparent; animation: mbob 3.2s ease-in-out infinite alternate; }
+  .mascot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 12px rgba(90,50,20,.28)); transition: transform .25s cubic-bezier(.3,1.8,.5,1); }
+  .mascot:hover img { transform: scale(1.06) rotate(-3deg); }
+  .mascot.pop img { animation: mpop .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes mbob { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  @keyframes mpop { 0% { transform: scale(.85) rotate(-6deg); } 60% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
+  .bubble { position: absolute; bottom: 52%; left: 88%; background: #fff; color: var(--text, #3a2c28); font-weight: 800; font-size: .95rem; padding: 8px 14px; border-radius: 16px 16px 4px 16px; box-shadow: 0 8px 20px rgba(90,50,20,.18); white-space: nowrap; opacity: 0; transform: translateY(8px) scale(.9); transform-origin: bottom left; transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
+  .bubble.on { opacity: 1; transform: none; }
+  .tk { position: absolute; pointer-events: none; z-index: 1; }
+  .tk img { display: block; width: 100%; height: auto; }
+  .tk.gift { width: clamp(90px, 11vw, 140px); inset-inline-end: 3%; top: 8px; animation: mbob 3.6s ease-in-out infinite alternate; }
+  .tk.cheer { width: clamp(100px, 15vw, 170px); inset-inline-start: 4%; bottom: -14px; animation: mbob 2.8s ease-in-out infinite alternate; }
+  @media (max-width: 860px) { .mascot { left: 6%; } }
+  @media (max-width: 560px) { .tk.gift { display: none; } .tk.cheer { width: 84px; bottom: -8px; } .final { padding-bottom: 112px; } }
   .device { position: relative; background: #2b2220; padding: 12px; border-radius: 34px; box-shadow: 0 30px 60px rgba(60,30,10,.35), inset 0 0 0 2px #4a3b37; transform: rotateY(-8deg) rotateX(4deg); transition: transform .4s ease; max-width: 430px; margin-inline: auto; animation: hover 6s ease-in-out infinite alternate; }
   @keyframes hover { from { translate: 0 -6px; } to { translate: 0 8px; } }
   .stage:hover .device { transform: rotateY(0) rotateX(0); }
@@ -206,7 +233,7 @@
 
 <header class="top" id="top">
   <div class="wrap">
-    <div class="brand"><span class="star">⭐</span> המשימות שלי</div>
+    <div class="brand"><img class="logo-h" src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="240" height="84"><small class="tag">עושים · מסמנים · חוגגים</small></div>
     <a class="btn small" href="../admin/index.html">כניסת משפחות</a>
   </div>
 </header>
@@ -233,6 +260,10 @@
       </div>
 
       <div class="stage">
+        <div class="mascot" id="mascot" role="img" aria-label="תקתוקי, שעון מעורר חייכן" tabindex="0">
+          <div class="bubble" id="bubble">היי! אני תקתוקי</div>
+          <img id="mascotImg" src="../assets/taktuki/wave.png" width="170" height="170" alt="" decoding="async">
+        </div>
         <div class="device" id="device">
           <div class="screen" id="screen">
             <div class="scr-top">
@@ -283,7 +314,8 @@
 </div>
 
 <!-- ===== יכולות ===== -->
-<section class="dark">
+<section class="dark" style="position:relative;">
+  <div class="tk gift" aria-hidden="true"><img src="../assets/taktuki/sticker/gift.png" alt="" loading="lazy" width="140" height="140"></div>
   <div class="wrap">
     <h2 class="reveal">מה בפנים</h2>
     <p class="sub reveal">כל מה שצריך כדי שזה יעבוד בבית אמיתי.</p>
@@ -324,12 +356,13 @@
 <!-- ===== סיום ===== -->
 <div class="wrap">
   <div class="final reveal" id="final">
+    <div class="tk cheer" aria-hidden="true"><img src="../assets/taktuki/sticker/cheer.png" alt="" loading="lazy" width="170" height="170"></div>
     <h2>מוכנים להתחיל?</h2>
     <p class="sub">נכנסים עם Google, ובתוך דקות מגדירים את המשפחה.</p>
     <a class="btn" id="finalBtn" href="../admin/index.html">כניסת משפחות</a>
     <p style="margin:16px 0 0; font-size:.95rem;"><a class="link" href="../about/index.html">איך משתמשים? הסבר קצר ←</a></p>
   </div>
-  <footer>© המשימות שלי · גרסת הרצה</footer>
+  <footer>© תקתוקי · גרסת הרצה</footer>
 </div>
 
 <div class="sticky-cta" id="sticky"><a class="btn" href="../admin/index.html">כניסת משפחות</a></div>
@@ -365,6 +398,28 @@
     raf = parts.length ? requestAnimationFrame(tick) : 0;
     if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
   }
+
+  /* ---------- תקתוקי: מנופף, ובלחיצה חוגג ---------- */
+  (function () {
+    const m = $('#mascot'), img = $('#mascotImg'), bub = $('#bubble');
+    if (!m) return;
+    const BASE = '../assets/taktuki/';
+    ['cheer', 'run'].forEach(n => { const i = new Image(); i.src = BASE + n + '.png'; });
+    let t1 = 0, t2 = 0, cheerTimer = 0;
+    const say = (txt, ms) => { bub.textContent = txt; bub.classList.add('on'); clearTimeout(t1); t1 = setTimeout(() => bub.classList.remove('on'), ms); };
+    setTimeout(() => say('היי! אני תקתוקי', 3200), 1800);
+    function cheer() {
+      img.src = BASE + 'cheer.png';
+      m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+      say('תיקתקתי!', 2000);
+      const r = m.getBoundingClientRect();
+      confetti(r.left + r.width / 2, r.top + r.height / 3, 40);
+      clearTimeout(cheerTimer);
+      cheerTimer = setTimeout(() => { img.src = BASE + 'wave.png'; m.classList.remove('pop'); }, 2200);
+    }
+    m.addEventListener('click', cheer);
+    m.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cheer(); } });
+  })();
 
   /* ---------- הטאבלט האינטראקטיבי ---------- */
   const TASKS = [

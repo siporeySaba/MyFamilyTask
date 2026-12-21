@@ -2,6 +2,7 @@ import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import { planStatus } from './plan.js';
+import { mountMascot, unmountMascot, say, pickCheer, preloadMascot } from './mascot.js';
 
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
@@ -67,6 +68,7 @@ function resetIdle() {
 
 // ---------- מסכים ----------
 function showNotSignedIn() {
+  unmountMascot();
   screen = { name: 'signin', date: todayStr() };
   app.innerHTML = `
     <div class="empty-state">
@@ -79,6 +81,7 @@ function showNotSignedIn() {
 }
 
 function showNoFamilyYet() {
+  unmountMascot();
   screen = { name: 'nofamily', date: todayStr() };
   app.innerHTML = `
     <div class="empty-state">
@@ -107,6 +110,7 @@ async function showKidSelect() {
     app.innerHTML = `
       ${expired ? `<div class="plan-banner expired">⏰ אי אפשר לסמן משימות כרגע. אפשר לבקש מאבא או אמא לבדוק את ההרשמה.</div>` : ''}
       <header class="hello">
+        <img class="app-logo" src="assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="240" height="84">
         <h1>שלום! מי זה? 👋</h1>
         <div class="family-chip">🏡 <span class="num">${familyPoints}</span> נקודות משפחתיות</div>
       </header>
@@ -132,6 +136,8 @@ async function showKidSelect() {
         ${sipureiSaba.announcement ? `<span class="announcement">${escapeHtml(sipureiSaba.announcement)}</span>` : ''}
       </div>
     `;
+    preloadMascot();
+    mountMascot('wave', 'היי! מי משחק היום?', 3600);
     app.querySelectorAll('.kid-card').forEach(el => {
       el.addEventListener('click', () => showTasks(el.dataset.kid));
     });
@@ -206,6 +212,8 @@ async function showTasks(kidId) {
     <div id="celebrate" class="celebrate" hidden>🎉</div>
   `;
 
+  mountMascot('idle', points.daily > 0 ? 'ממשיכים! איזו משימה עכשיו?' : 'קדימה, בואו נתחיל! איזו משימה קודם?', 3600);
+  const hurried = new Set();
   const updateProgress = () => {
     const doneCount = taskIds.filter(t => completed[t.taskId]).length;
     const pct = taskIds.length ? Math.round((doneCount / taskIds.length) * 100) : 0;
@@ -232,6 +240,10 @@ async function showTasks(kidId) {
       tile.classList.toggle('locked', st.state === 'locked');
       tile.classList.toggle('warn', st.state === 'open' && st.left !== null && st.left <= 10 && st.left > 3);
       tile.classList.toggle('hurry', st.state === 'open' && st.left !== null && st.left <= 3);
+      if (st.state === 'open' && st.left !== null && st.left <= 3 && !hurried.has(t.taskId)) {
+        hurried.add(t.taskId);
+        say('run', 'רגע, הזמן עומד להיגמר! קדימה!', 3600);
+      }
       let txt = '';
       if (st.state === 'locked') txt = '🔒 נגמר הזמן';
       else if (st.state === 'open' && st.left !== null) {
@@ -288,14 +300,16 @@ async function showTasks(kidId) {
     try {
       const res = await toggleTask(currentFamilyId, kidId, taskId, target);
       setPoints(res.points);
-      if (res.bonusChange > 0) celebrate();
-      else if (res.early > 0) toast(`⚡ איזה זריז! עוד ${res.early} נקודות בונוס`);
+      if (res.bonusChange > 0) { celebrate(); say('cheer', 'יום מלא! קיבלת בונוס 🌟', 3600); }
+      else if (res.early > 0) say('cheer', `⚡ איזה זריז! עוד ${res.early} נקודות בונוס`, 3200);
+      else if (target) say('cheer', pickCheer(), 1900);
     } catch (err) {
       console.error(err);
       completed[taskId] = before;
       tile.classList.toggle('done', before);
       updateProgress();
-      toast(err.message === 'locked' ? LOCKED_MSG : 'אופס, לא נשמר. בדקו את האינטרנט 🙏');
+      if (err.message === 'locked') say('stop', LOCKED_MSG, 3800);
+      else say('oops', 'אופס, לא נשמר. בדקו את האינטרנט 🙏', 3600);
     } finally {
       paintTimers();
       tile.disabled = false;
@@ -306,7 +320,7 @@ async function showTasks(kidId) {
   app.querySelectorAll('.task-tile').forEach(tile => {
     tile.addEventListener('click', () => {
       const taskId = tile.dataset.task;
-      if (tile.classList.contains('locked')) return toast(LOCKED_MSG);
+      if (tile.classList.contains('locked')) return say('stop', LOCKED_MSG, 3800);
       const cat = getCatalogTask(taskId);
       if (cat && cat.special === 'homework') return openHomeworkModal(kid.name, !!completed[taskId], setTask, homeworkText);
       setTask(taskId);
@@ -357,6 +371,7 @@ async function showShop(kidId) {
   }
   if (!kid) return showKidSelect();
   const balance = points.redeemable;
+  mountMascot('gift', balance > 0 ? 'יש לך מה לקנות! מה נבחר?' : 'אוספים נקודות וקונים הפתעה!', 3600);
   const outOfStock = new Set(family?.outOfStock || []);
 
   app.innerHTML = `

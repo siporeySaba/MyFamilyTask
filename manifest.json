@@ -1,6 +1,6 @@
 {
-  "name": "המשימות שלי",
-  "short_name": "המשימות שלי",
+  "name": "תקתוקי",
+  "short_name": "תקתוקי",
   "description": "אפליקציית משימות יומיות לילדים",
   "start_url": "./index.html",
   "scope": "./",
