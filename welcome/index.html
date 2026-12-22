@@ -225,6 +225,11 @@
     h1 .w, .lead, .cta, .reveal { opacity: 1 !important; transform: none !important; }
     .device { transform: none; }
   }
+
+  .vid{max-width:880px;margin:0 auto;position:relative;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.22);background:#000;aspect-ratio:16/9}
+  .vid video{width:100%;height:100%;display:block;object-fit:cover}
+  .vid .snd{position:absolute;bottom:12px;inset-inline-start:12px;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;background:rgba(255,255,255,.92);color:#222;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  @media (max-width:700px){.vid{aspect-ratio:9/16;max-width:360px}}
 </style>
 </head>
 <body>
@@ -293,6 +298,29 @@
     <div class="stat reveal" style="--d:240"><b data-count="0">0</b><span>סיסמאות חדשות לזכור</span></div>
   </div>
 </div>
+
+<!-- ===== סרטון ===== -->
+<section id="video" style="padding-bottom:10px;">
+  <div class="wrap">
+    <h2 class="reveal">תקתוקי ברגע וחצי</h2>
+    <p class="sub reveal">הילדים עושים, ואתם נושמים.</p>
+    <div class="vid reveal">
+      <video id="teaser" muted playsinline loop preload="none" poster="../assets/video/poster-16x9.jpg" aria-label="סרטון תדמית של תקתוקי">
+        <source src="../assets/video/taktuki-teaser-9x16.mp4" media="(max-width: 700px)" type="video/mp4">
+        <source src="../assets/video/taktuki-teaser-16x9.mp4" type="video/mp4">
+      </video>
+      <button class="snd" id="sndBtn" type="button">▶ הפעלה עם סאונד</button>
+    </div>
+  </div>
+</section>
+<script>
+(function(){var v=document.getElementById('teaser'),b=document.getElementById('sndBtn');if(!v)return;
+if(window.matchMedia('(max-width:700px)').matches)v.poster='../assets/video/poster-9x16.jpg';
+var auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+if('IntersectionObserver' in window&&auto){new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){v.preload='auto';v.play().catch(function(){});}else v.pause();});},{threshold:.4}).observe(v);}
+b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;v.play();b.textContent='🔇 השתקה';}else{v.muted=true;b.textContent='▶ הפעלה עם סאונד';}});
+})();
+</script>
 
 <!-- ===== איך זה עובד ===== -->
 <section>
