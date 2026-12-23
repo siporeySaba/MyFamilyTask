@@ -1,6 +1,7 @@
 import { onAuthChange, signInWithGoogle, signOutUser } from '../js/auth.js';
 import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments, removeField } from '../js/db.js';
 import { planStatus, toMs } from '../js/plan.js';
+import { requireSuperPin } from '../js/adminPin.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 
 const app = document.getElementById('app');
@@ -37,6 +38,7 @@ function showSignIn() {
 async function render(user) {
   try {
     await listInvites();
+    await requireSuperPin(app);
   } catch (err) {
     if (err.code === 'permission-denied') {
       app.innerHTML = `

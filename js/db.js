@@ -407,6 +407,16 @@ export async function syncDailyBonus(familyId, kidId, date = todayStr()) {
 // מנוהל רק ע"י super admin (ראו js/adminConfig.js + superadmin/).
 const SIPUREI_SABA_DOC = doc(db, 'app_config', 'sipureiSaba');
 
+// קוד כניסה של מנהל העל (hash). קריאה: כל מחובר; כתיבה: מנהל העל בלבד (לפי ה-Rules של app_config).
+const ADMIN_PIN_DOC = doc(db, 'app_config', 'adminPin');
+export async function getAdminPinConfig() {
+  const snap = await getDoc(ADMIN_PIN_DOC);
+  return snap.exists() ? snap.data() : null;
+}
+export async function setAdminPinConfig(fields) {
+  await setDoc(ADMIN_PIN_DOC, fields);
+}
+
 export async function getSipureiSabaConfig() {
   const snap = await getDoc(SIPUREI_SABA_DOC);
   return snap.exists() ? snap.data() : { logoUrl: '', caption: '', announcement: '' };

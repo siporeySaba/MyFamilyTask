@@ -1,10 +1,11 @@
-// קוד הורים (4 ספרות) למסכי הניהול. נשמר במסמך המשפחה כ-hash עם salt (לא כטקסט גלוי).
+// קוד הורים (4 ספרות) למסכי הניהול. נשמר כ-hash עם salt (לא כטקסט גלוי):
+// במסמך המשפחה (הורים), ובמסמך app_config/adminPin (ניהול-על).
 // מטרה: למנוע מילד שפותח את כתובת הניהול באותו מכשיר להיכנס. זו לא הגנה מפני מי שמתעסק בקוד הדפדפן.
-import { updateFamilyMeta } from './db.js';
+import { updateFamilyMeta, getAdminPinConfig, setAdminPinConfig } from './db.js';
 
 const OK_KEY = 'tk-pin-ok-';
 const FAIL_KEY = 'tk-pin-fail-';
-const OK_MS = 60 * 60 * 1000;     // שעה מהפתיחה האחרונה
+const OK_MS = 15 * 60 * 1000;     // 15 דקות מהפעילות האחרונה, גם אחרי סגירת המסך
 const MAX_FAILS = 5;
 const LOCK_MS = 5 * 60 * 1000;
 
@@ -21,26 +22,39 @@ export async function pinFields(pin) {
   return { adminPinSalt: salt, adminPinHash: await sha(salt + ':' + pin) };
 }
 
-export function isUnlocked(familyId) {
+// הכניסה זכורה ב-localStorage (שורדת סגירת המסך) ומתחדשת בכל פעילות. פג תוקף אחרי OK_MS בלי פעילות.
+function isUnlocked(id) {
   try {
-    const t = Number(sessionStorage.getItem(OK_KEY + familyId) || 0);
-    return t && Date.now() - t < OK_MS;
+    const t = Number(localStorage.getItem(OK_KEY + id) || 0);
+    return !!t && Date.now() - t < OK_MS;
   } catch { return false; }
 }
-export function markUnlocked(familyId) {
-  try { sessionStorage.setItem(OK_KEY + familyId, String(Date.now())); } catch { /* ignore */ }
+export function markUnlocked(id) {
+  try { localStorage.setItem(OK_KEY + id, String(Date.now())); } catch { /* ignore */ }
+}
+const alive = new Set();
+function keepAlive(id) {
+  if (alive.has(id)) return;
+  alive.add(id);
+  let last = 0;
+  const bump = () => {
+    if (!isUnlocked(id)) { location.reload(); return; } // פג תוקף בזמן שהמסך פתוח: חזרה למסך הקוד
+    const n = Date.now(); if (n - last > 20000) { last = n; markUnlocked(id); }
+  };
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, bump, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !isUnlocked(id)) location.reload(); });
 }
 
-function failState(familyId) {
-  try { return JSON.parse(localStorage.getItem(FAIL_KEY + familyId) || '{}'); } catch { return {}; }
+function failState(id) {
+  try { return JSON.parse(localStorage.getItem(FAIL_KEY + id) || '{}'); } catch { return {}; }
 }
-function setFail(familyId, v) {
-  try { localStorage.setItem(FAIL_KEY + familyId, JSON.stringify(v)); } catch { /* ignore */ }
+function setFail(id, v) {
+  try { localStorage.setItem(FAIL_KEY + id, JSON.stringify(v)); } catch { /* ignore */ }
 }
 
-function shell(app, inner) {
+function shell(app, inner, label) {
   app.innerHTML = `
-    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>אזור להורים</span></div>
+    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>${label}</span></div>
     <div class="card" style="max-width:380px; margin:30px auto; text-align:center;">${inner}</div>
     <p style="text-align:center"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>`;
 }
@@ -50,23 +64,48 @@ const pinInput = (id, label) =>
    <input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"
      style="width:9em; text-align:center; font-size:1.6rem; letter-spacing:.4em;">`;
 
-// מחזיר Promise שמסתיים כשהכניסה מאושרת. family = מסמך המשפחה (עם adminPinHash אם הוגדר).
-export function requireParentPin(app, familyId, family) {
-  if (isUnlocked(familyId)) return Promise.resolve();
+// cfg: { hash, salt, save(fields), label, forgot }
+function requirePin(app, id, cfg) {
+  if (isUnlocked(id)) { markUnlocked(id); keepAlive(id); return Promise.resolve(); }
   return new Promise(resolve => {
-    if (!family?.adminPinHash) showSet(app, familyId, family, resolve);
-    else showEnter(app, familyId, family, resolve);
+    const done = () => { markUnlocked(id); keepAlive(id); resolve(); };
+    if (!cfg.hash) showSet(app, id, cfg, done);
+    else showEnter(app, id, cfg, done);
   });
 }
 
-function showSet(app, familyId, family, done) {
+// הורים: family = מסמך המשפחה (עם adminPinHash אם הוגדר).
+export function requireParentPin(app, familyId, family) {
+  return requirePin(app, familyId, {
+    hash: family?.adminPinHash,
+    salt: family?.adminPinSalt,
+    label: 'אזור להורים',
+    forgot: 'שכחתם את הקוד? פנו אלינו ונאפס אותו.',
+    save: async f => { await updateFamilyMeta(familyId, f); Object.assign(family || {}, f); },
+  });
+}
+
+// מנהל-על: הקוד נשמר ב-app_config/adminPin (כתיבה רק למנהל העל, לפי ה-Rules).
+export async function requireSuperPin(app) {
+  if (isUnlocked('super')) { markUnlocked('super'); keepAlive('super'); return; }
+  const c = (await getAdminPinConfig()) || {};
+  return requirePin(app, 'super', {
+    hash: c.adminPinHash,
+    salt: c.adminPinSalt,
+    label: 'ניהול-על',
+    forgot: 'שכחת? מוחקים את המסמך app_config/adminPin בקונסולת Firebase.',
+    save: async f => { await setAdminPinConfig(f); },
+  });
+}
+
+function showSet(app, id, cfg, done) {
   shell(app, `
-    <h2 style="margin-top:0">🔒 קוד הורים</h2>
-    <p style="color:var(--muted)">בוחרים קוד בן 4 ספרות. רק מי שמכיר אותו ייכנס למסכי הניהול. כדאי לבחור קוד שהילדים לא מכירים.</p>
+    <h2 style="margin-top:0">🔒 קוד כניסה</h2>
+    <p style="color:var(--muted)">בוחרים קוד בן 4 ספרות. רק מי שמכיר אותו ייכנס. כדאי לבחור קוד שהילדים לא מכירים.</p>
     ${pinInput('pin1', 'קוד חדש')}
     ${pinInput('pin2', 'שוב, לאישור')}
     <p><button class="btn" id="pin-save" style="margin-top:14px;">שמירה והמשך</button></p>
-    <p id="pin-msg" style="color:#c0392b; min-height:1.2em; margin:0;"></p>`);
+    <p id="pin-msg" style="color:#c0392b; min-height:1.2em; margin:0;"></p>`, cfg.label);
   const msg = t => { document.getElementById('pin-msg').textContent = t; };
   document.getElementById('pin1').focus();
   document.getElementById('pin-save').addEventListener('click', async () => {
@@ -74,10 +113,7 @@ function showSet(app, familyId, family, done) {
     if (!validPin(a)) return msg('הקוד חייב להיות 4 ספרות.');
     if (a !== b) return msg('שני הקודים לא זהים.');
     try {
-      const f = await pinFields(a);
-      await updateFamilyMeta(familyId, f);
-      Object.assign(family || {}, f);
-      markUnlocked(familyId);
+      await cfg.save(await pinFields(a));
       done();
     } catch (err) {
       msg('לא הצלחנו לשמור את הקוד: ' + err.message);
@@ -85,33 +121,32 @@ function showSet(app, familyId, family, done) {
   });
 }
 
-function showEnter(app, familyId, family, done) {
+function showEnter(app, id, cfg, done) {
   shell(app, `
-    <h2 style="margin-top:0">🔒 כניסה להורים</h2>
-    <p style="color:var(--muted)">הקלידו את קוד ההורים (4 ספרות).</p>
+    <h2 style="margin-top:0">🔒 כניסה</h2>
+    <p style="color:var(--muted)">הקלידו את הקוד (4 ספרות).</p>
     ${pinInput('pin', 'קוד')}
     <p><button class="btn" id="pin-go" style="margin-top:14px;">כניסה</button></p>
     <p id="pin-msg" style="color:#c0392b; min-height:1.2em; margin:0;"></p>
-    <p style="color:var(--muted); font-size:.85rem;">שכחתם את הקוד? פנו אלינו ונאפס אותו.</p>`);
+    <p style="color:var(--muted); font-size:.85rem;">${cfg.forgot}</p>`, cfg.label);
   const input = document.getElementById('pin');
   const msg = t => { document.getElementById('pin-msg').textContent = t; };
   input.focus();
   const go = async () => {
-    const st = failState(familyId);
+    const st = failState(id);
     if (st.until && Date.now() < st.until) {
       return msg(`יותר מדי ניסיונות. נסו שוב בעוד ${Math.ceil((st.until - Date.now()) / 60000)} דקות.`);
     }
     const pin = input.value;
     if (!validPin(pin)) return msg('הקוד הוא 4 ספרות.');
-    const h = await sha(family.adminPinSalt + ':' + pin);
-    if (h === family.adminPinHash) {
-      setFail(familyId, {});
-      markUnlocked(familyId);
+    const h = await sha(cfg.salt + ':' + pin);
+    if (h === cfg.hash) {
+      setFail(id, {});
       return done();
     }
     const n = ((st.until && Date.now() >= st.until) ? 0 : (st.n || 0)) + 1;
-    if (n >= MAX_FAILS) { setFail(familyId, { n: 0, until: Date.now() + LOCK_MS }); msg('יותר מדי ניסיונות. נסו שוב בעוד 5 דקות.'); }
-    else { setFail(familyId, { n }); msg(`קוד שגוי (${n}/${MAX_FAILS}).`); }
+    if (n >= MAX_FAILS) { setFail(id, { n: 0, until: Date.now() + LOCK_MS }); msg('יותר מדי ניסיונות. נסו שוב בעוד 5 דקות.'); }
+    else { setFail(id, { n }); msg(`קוד שגוי (${n}/${MAX_FAILS}).`); }
     input.value = '';
     input.focus();
   };
@@ -119,7 +154,7 @@ function showEnter(app, familyId, family, done) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
-// כרטיס "שינוי קוד" לתוך מסך הניהול. onChanged מקבל את השדות החדשים.
+// כרטיס "שינוי קוד" לתוך מסך הניהול של ההורים.
 export function changePinCardHtml() {
   return `<details class="card">
     <summary style="cursor:pointer; font-weight:700;">🔒 שינוי קוד הורים</summary>
