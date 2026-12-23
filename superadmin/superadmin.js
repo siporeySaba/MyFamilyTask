@@ -58,10 +58,11 @@ async function renderAdmin(user) {
   const config = await getSipureiSabaConfig();
   app.innerHTML = `
     <div class="top-bar">
-      <h1>ניהול-על - סיפורי סבא 📖</h1>
+      <h1>ניהול-על – תקתוקי</h1>
       <button class="btn ghost" id="signout-btn">התנתקות</button>
     </div>
-    <p style="color:var(--muted)">משפיע על מסך הילדים בכל המשפחות באפליקציה.</p>
+    <h2 style="margin-bottom:0">📖 פינת "סיפורי סבא"</h2>
+    <p style="color:var(--muted); margin-top:4px;">משפיע על מסך הילדים בכל המשפחות באפליקציה.</p>
     <p id="access-note" style="display:none; color:#c0392b; font-weight:700;">
       אין לך הרשאה לשמור שינויים כאן.
     </p>

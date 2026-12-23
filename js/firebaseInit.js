@@ -11,7 +11,10 @@ const firebaseConfig = {
   appId: "1:710040904471:web:a2c06576255043c0e9cd52",
 };
 
-export const app = initializeApp(firebaseConfig);
+// מסך ניהול-העל רץ באפליקציית Firebase בשם נפרד, ולכן החיבור שלו (חשבון Google) עצמאי:
+// אפשר להיות מחוברים בו עם מייל אחד ובמסכים האחרים עם מייל אחר, באותו דפדפן ובאותו מכשיר.
+const isSuper = typeof location !== 'undefined' && location.pathname.includes('/superadmin/');
+export const app = isSuper ? initializeApp(firebaseConfig, 'super') : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
