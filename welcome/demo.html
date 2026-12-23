@@ -36,9 +36,25 @@
   .dots { display: flex; gap: 6px; }
   .dots span { width: 9px; height: 9px; border-radius: 50%; background: #e4d6c4; }
   .dots span.on { background: #ff8552; }
+
+  #rot { display: none; max-width: 320px; margin: 22vh auto 0; font-size: 1.15rem; }
+  #rot i { display: block; font-style: normal; font-size: 3rem; animation: rr 2.4s ease-in-out infinite; }
+  @keyframes rr { 0%,25% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
+  @media (max-width: 700px) and (orientation: portrait) { #rot { display: block; } h1, #cap, .stage, .nav { display: none; } }
+  /* טלפון לרוחב: טקסט בצד, שני המסכים מוקטנים בשוט אחד */
+  @media (max-height: 520px) and (orientation: landscape) {
+    body { padding: 8px 12px; height: 100dvh; display: grid; grid-template-columns: minmax(200px, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 14px; align-items: center; overflow: hidden; }
+    h1 { display: none; }
+    #cap { grid-column: 1; grid-row: 1; margin: 0; min-height: 0; text-align: right; font-size: .95rem; }
+    #cap b { font-size: 1.1rem; margin-bottom: 4px; }
+    .stage { grid-column: 2; grid-row: 1 / span 2; flex-wrap: nowrap; gap: 10px; zoom: .62; }
+    .nav { grid-column: 1; grid-row: 2; margin: 0; gap: 6px; }
+    .nav button { padding: 7px 12px; font-size: .85rem; }
+  }
 </style>
 </head>
 <body>
+  <div id="rot"><i>📱</i>ההדגמה מתאימה למסך לרוחב.<br>סובבו את הטלפון 🔄</div>
   <h1>תקתוקי ⭐ הדגמה קצרה</h1>
   <p id="cap"></p>
   <div class="stage">

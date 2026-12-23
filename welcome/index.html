@@ -178,7 +178,16 @@
   @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
   @keyframes rot { to { --a: 360deg; } }
   .demo iframe { display: block; width: 100%; height: 760px; border: 0; border-radius: 20px; background: var(--bg); }
-  @media (max-width: 560px) { .demo iframe { height: 1400px; } }
+
+  .demo-m { display: none; text-align: center; background: var(--card); border-radius: 24px; box-shadow: var(--shadow); padding: 26px 20px; }
+  .demo-m i { display: block; font-style: normal; font-size: 2.6rem; margin-bottom: 6px; }
+  .demo-m p { margin: 0 0 14px; font-weight: 700; }
+  @media (max-width: 700px), (max-height: 520px) { .demo { display: none; } .demo-m { display: block; } }
+  #demoOv { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: none; }
+  #demoOv.on { display: block; }
+  #demoOv iframe { width: 100%; height: 100%; border: 0; display: block; }
+  #demoOv .x { position: absolute; top: 8px; left: 8px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0003; font-size: 1.1rem; cursor: pointer; z-index: 2; }
+
 
   /* ---------- סרט מתגלגל ---------- */
   .marquee { overflow: hidden; padding: 18px 0; background: #fff; border-block: 2px dashed var(--line); direction: ltr; }
@@ -299,6 +308,17 @@
   </div>
 </div>
 
+<div id="demoOv" role="dialog" aria-label="הדגמה"><button class="x" id="demoX" type="button" aria-label="סגירה">✕</button></div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('demoBtn'),ov=document.getElementById('demoOv'),x=document.getElementById('demoX');if(!b)return;
+b.addEventListener('click',function(){if(!ov.querySelector('iframe')){var f=document.createElement('iframe');f.src='demo.html';f.title='הדגמה של המערכת';ov.appendChild(f);}
+ov.classList.add('on');document.body.style.overflow='hidden';
+try{var r=ov.requestFullscreen&&ov.requestFullscreen();if(r&&r.then)r.then(function(){return screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');}).catch(function(){});}catch(e){}});
+function close(){ov.classList.remove('on');document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen().catch(function(){});try{screen.orientation.unlock();}catch(e){}}
+x.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&ov.classList.contains('on'))close();});
+});
+</script>
 <!-- ===== סרטון ===== -->
 <section id="video" style="padding-bottom:10px;">
   <div class="wrap">
@@ -364,6 +384,7 @@ b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;
     <h2 class="reveal">הדגמה חיה</h2>
     <p class="sub reveal">הטאבלט של הילדים ומסך ההורים, זה לצד זה. אפשר ללחוץ ולנסות. הנתונים בהדגמה בדויים.</p>
     <div class="demo reveal"><iframe src="demo.html" title="הדגמה של המערכת" loading="lazy"></iframe></div>
+    <div class="demo-m reveal"><i>📱🔄</i><p>ההדגמה נראית הכי טוב כשהטלפון מסובב לרוחב.</p><button class="btn" id="demoBtn" type="button">▶ פתחו את ההדגמה</button></div>
   </div>
 </section>
 
