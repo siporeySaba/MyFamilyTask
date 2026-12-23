@@ -1,4 +1,5 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily } from '../js/auth.js';
+import { requireParentPin, pinFields, validPin, markUnlocked } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid } from '../js/db.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 import { TASK_CATALOG } from '../js/taskCatalog.js';
@@ -23,6 +24,7 @@ onAuthChange(async (user) => {
   familyId = await getFamilyIdForUser(user.uid);
   if (familyId) {
     const meta = await getFamilyMeta(familyId);
+    await requireParentPin(app, familyId, meta);
     const kids = await getKids(familyId);
     const validIds = new Set(TASK_CATALOG.map(t => t.id));
     state = {
@@ -65,6 +67,12 @@ function render() {
         <label>🔑 קוד הזמנה</label>
         <input id="invite-code" type="text" dir="ltr" placeholder="XXXX-XXXX-XXXX" autocomplete="off" value="${escapeAttr(inviteCode)}">
         <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">ההרשמה כרגע בהזמנה בלבד. הקוד נשלח אליך אישית. אין קוד? אפשר לבקש ממי ששלח לך את הקישור.</p>
+      </div>
+      <div class="field">
+        <label>🔒 קוד הורים (4 ספרות)</label>
+        <input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="width:7em; text-align:center; letter-spacing:.3em;" placeholder="••••">
+        <input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="width:7em; text-align:center; letter-spacing:.3em;" placeholder="שוב">
+        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">הקוד נדרש בכל כניסה למסכי הניהול, כדי שהילדים לא ייכנסו אליהם. בחרו קוד שהם לא מכירים.</p>
       </div>
     </div>`}
 
@@ -232,6 +240,13 @@ async function onSave() {
       alert('לא הצלחנו לבדוק את הקוד: ' + err.message); return;
     }
   }
+  let pinF = null;
+  if (!familyId) {
+    const p1 = document.getElementById('pin1').value, p2 = document.getElementById('pin2').value;
+    if (!validPin(p1)) { alert('נא לבחור קוד הורים בן 4 ספרות'); return; }
+    if (p1 !== p2) { alert('שני הקודים אינם זהים'); return; }
+    pinF = await pinFields(p1);
+  }
   if (!state.name.trim()) { alert('נא להזין שם משפחה'); return; }
   if (state.kids.length === 0) { alert('נא להוסיף לפחות ילד אחד'); return; }
   const unnamed = state.kids.find(kid => !kid.name.trim());
@@ -252,6 +267,7 @@ async function onSave() {
       // ורק אז יוצרים ילדים (חייב להיות בסדר הזה בגלל ה-Security Rules).
       familyId = await createFamily(currentUser.uid, state.name.trim(), inviteCode, currentUser.email);
       await linkUserToFamily(currentUser.uid, familyId);
+      try { await updateFamilyMeta(familyId, pinF); markUnlocked(familyId); } catch { /* ייבחר בכניסה הראשונה לניהול */ }
     } else {
       await updateFamilyMeta(familyId, { name: state.name.trim() });
     }

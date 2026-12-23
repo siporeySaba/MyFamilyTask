@@ -174,6 +174,7 @@ async function renderAdmin(user) {
           <button class="btn ghost" data-act="stop" data-id="${esc(f.id)}">⛔ השעיה (סיים עכשיו)</button>
           <button class="btn ghost" data-act="email" data-id="${esc(f.id)}">✉️ מייל</button>
           <button class="btn ghost" data-act="note" data-id="${esc(f.id)}">📝 הערה</button>
+          <button class="btn ghost" data-act="pinReset" data-id="${esc(f.id)}">🔓 איפוס קוד הורים</button>
         </div>      </div>`;
   }
 
@@ -209,6 +210,7 @@ async function renderAdmin(user) {
         patch = { paidUntil: newPaid, ...(legacy ? { trialEndsAt: new Date(now - DAY) } : {}) }; // משפחה ותיקה עוברת למנוי: הניסיון נחשב שנגמר
         pay = { familyId: f.id, familyName: f.name, amount: Number(amount) || 0, method, note, months };
       } else if (act === 'free') { if (!confirm('להעביר למשפחה הזאת מצב חינמי ללא הגבלה?')) return; patch = { trialEndsAt: removeField(), paidUntil: removeField() }; }
+      else if (act === 'pinReset') { if (!confirm('לאפס את קוד ההורים של המשפחה? בכניסה הבאה לניהול ייבחר קוד חדש.')) return; patch = { adminPinHash: removeField(), adminPinSalt: removeField() }; }
       else if (act === 'email') { const em = prompt('מייל ההורה:', f.ownerEmail || ''); if (!em) return; patch = { ownerEmail: em.trim().slice(0, 120) }; }
       else { const note = prompt('הערה (עד 200 תווים):', f.adminNote || ''); if (note === null) return; patch = { adminNote: note.slice(0, 200) }; }
       try {

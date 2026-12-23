@@ -1,6 +1,7 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
 import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily } from '../js/db.js';
 import { planBannerHtml } from '../js/plan.js';
+import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
@@ -46,6 +47,9 @@ function showSignIn() {
 let state = { family: null, kids: [], days: {}, weeks: {} };
 
 async function render(user) {
+  app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
+  const family0 = await getFamilyMeta(familyId);
+  await requireParentPin(app, familyId, family0);
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
   const [family, kids] = await Promise.all([getFamilyMeta(familyId), getKids(familyId)]);
   const dayList = await Promise.all(kids.map(k => getDay(familyId, k.id)));
@@ -100,6 +104,8 @@ function draw(user) {
       <textarea id="blessing-text" rows="3" placeholder="למשל: אנחנו גאים בכם היום! ❤️">${esc(family?.blessingText || '')}</textarea>
     </div>
 
+    ${changePinCardHtml()}
+
     <details class="card" style="border:1px solid #f1c0c0;">
       <summary style="cursor:pointer; color:#c0392b; font-weight:700;">🗑️ מחיקת המשפחה והנתונים</summary>
       <p style="color:var(--muted)">מוחק לצמיתות את המשפחה, הילדים, התמונות, הנקודות וההיסטוריה. אי אפשר לשחזר.</p>
@@ -119,6 +125,7 @@ function draw(user) {
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
 
   // מחיקת משפחה: דורש הקלדת שם המשפחה ואישור נוסף
+  bindChangePin(familyId, f => Object.assign(state.family, f));
   const delInput = document.getElementById('del-confirm'), delBtn = document.getElementById('del-family');
   delInput.addEventListener('input', () => { delBtn.disabled = !delInput.value.trim() || delInput.value.trim() !== (family?.name || '').trim(); });
   delBtn.addEventListener('click', async () => {

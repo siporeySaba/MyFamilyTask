@@ -1,5 +1,6 @@
 // עריכת החנות והמשימות האישיות של המשפחה (פריטים, מחירים, משימות נוספות).
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle } from '../js/auth.js';
+import { requireParentPin } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, updateFamilyMeta, updateKid } from '../js/db.js';
 import { SHOP_ITEMS, DEFAULT_SHOP_ITEMS } from '../js/shopCatalog.js';
 import { TASK_CATALOG, DEFAULT_TASKS } from '../js/taskCatalog.js';
@@ -26,7 +27,8 @@ onAuthChange(async user => {
   }
   familyId = await getFamilyIdForUser(user.uid);
   if (!familyId) { location.href = '../setup/index.html'; return; }
-  await getFamilyMeta(familyId); // טוען את הקטלוגים של המשפחה
+  const fam = await getFamilyMeta(familyId); // טוען את הקטלוגים של המשפחה
+  await requireParentPin(app, familyId, fam);
   shop = SHOP_ITEMS.map(i => ({ ...i }));
   const defaultIds = new Set(DEFAULT_TASKS.map(t => t.id));
   tasks = TASK_CATALOG.filter(t => !defaultIds.has(t.id)).map(t => ({ id: t.id, name: t.name, emoji: t.emoji }));
