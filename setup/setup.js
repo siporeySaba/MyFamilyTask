@@ -1,6 +1,6 @@
-import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily } from '../js/auth.js';
+import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily, showDeviceNotice } from '../js/auth.js';
 import { requireParentPin, pinFields, validPin, markUnlocked } from '../js/adminPin.js';
-import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid } from '../js/db.js';
+import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid, setParentPinDoc } from '../js/db.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
 import { TASK_CATALOG } from '../js/taskCatalog.js';
 
@@ -21,6 +21,7 @@ onAuthChange(async (user) => {
     showSignIn();
     return;
   }
+  if (user.isAnonymous) return showDeviceNotice(app);
   familyId = await getFamilyIdForUser(user.uid);
   if (familyId) {
     const meta = await getFamilyMeta(familyId);
@@ -267,7 +268,7 @@ async function onSave() {
       // ורק אז יוצרים ילדים (חייב להיות בסדר הזה בגלל ה-Security Rules).
       familyId = await createFamily(currentUser.uid, state.name.trim(), inviteCode, currentUser.email);
       await linkUserToFamily(currentUser.uid, familyId);
-      try { await updateFamilyMeta(familyId, pinF); markUnlocked(familyId); } catch { /* ייבחר בכניסה הראשונה לניהול */ }
+      try { await setParentPinDoc(familyId, pinF); markUnlocked(familyId); } catch { /* ייבחר בכניסה הראשונה לניהול */ }
     } else {
       await updateFamilyMeta(familyId, { name: state.name.trim() });
     }

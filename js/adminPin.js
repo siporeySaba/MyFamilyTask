@@ -1,7 +1,8 @@
 // קוד הורים (4 ספרות) למסכי הניהול. נשמר כ-hash עם salt (לא כטקסט גלוי):
-// במסמך המשפחה (הורים), ובמסמך app_config/adminPin (ניהול-על).
+// הורים: במסמך פרטי families/{id}/private/admin (מכשיר ילדים לא קורא אותו; במשפחות ותיקות הועבר ממסמך המשפחה בכניסה הראשונה),
+// ניהול-על: במסמך app_config/adminPin.
 // מטרה: למנוע מילד שפותח את כתובת הניהול באותו מכשיר להיכנס. זו לא הגנה מפני מי שמתעסק בקוד הדפדפן.
-import { updateFamilyMeta, getAdminPinConfig, setAdminPinConfig } from './db.js';
+import { updateFamilyMeta, getAdminPinConfig, setAdminPinConfig, getParentPinDoc, setParentPinDoc, removeField } from './db.js';
 
 const OK_KEY = 'tk-pin-ok-';
 const FAIL_KEY = 'tk-pin-fail-';
@@ -75,14 +76,27 @@ function requirePin(app, id, cfg) {
 }
 
 // הורים: family = מסמך המשפחה (עם adminPinHash אם הוגדר).
-export function requireParentPin(app, familyId, family) {
-  return requirePin(app, familyId, {
-    hash: family?.adminPinHash,
-    salt: family?.adminPinSalt,
+export async function requireParentPin(app, familyId, family) {
+  if (isUnlocked(familyId)) { markUnlocked(familyId); keepAlive(familyId); return; }
+  const priv = await getParentPinDoc(familyId);
+  const legacy = !priv && family?.adminPinHash ? family : null; // משפחה ותיקה: הקוד עדיין במסמך המשפחה
+  const src = priv || legacy;
+  await requirePin(app, familyId, {
+    hash: src?.adminPinHash,
+    salt: src?.adminPinSalt,
     label: 'אזור להורים',
     forgot: 'שכחתם את הקוד? פנו אלינו ונאפס אותו.',
-    save: async f => { await updateFamilyMeta(familyId, f); Object.assign(family || {}, f); },
+    save: async f => { await setParentPinDoc(familyId, f); await dropLegacyPin(familyId, family); },
   });
+  // העברה למסמך הפרטי אחרי כניסה מוצלחת
+  if (legacy) {
+    try { await setParentPinDoc(familyId, { adminPinHash: legacy.adminPinHash, adminPinSalt: legacy.adminPinSalt }); await dropLegacyPin(familyId, family); } catch { /* יישאר במסמך המשפחה עד הכניסה הבאה */ }
+  }
+}
+async function dropLegacyPin(familyId, family) {
+  if (!family?.adminPinHash) return;
+  await updateFamilyMeta(familyId, { adminPinHash: removeField(), adminPinSalt: removeField() });
+  delete family.adminPinHash; delete family.adminPinSalt;
 }
 
 // מנהל-על: הקוד נשמר ב-app_config/adminPin (כתיבה רק למנהל העל, לפי ה-Rules).
@@ -171,7 +185,8 @@ export function bindChangePin(familyId, onChanged) {
     if (!validPin(v)) { alert('הקוד חייב להיות 4 ספרות.'); return; }
     try {
       const f = await pinFields(v);
-      await updateFamilyMeta(familyId, f);
+      await setParentPinDoc(familyId, f);
+      try { await updateFamilyMeta(familyId, { adminPinHash: removeField(), adminPinSalt: removeField() }); } catch { /* אין מה להסיר */ }
       onChanged(f);
       document.getElementById('newpin').value = '';
       alert('הקוד עודכן ✓');

@@ -24,6 +24,9 @@ const app = document.getElementById('app');
 const IDLE_MS = 3 * 60 * 1000; // חזרה למסך "מי זה?" אחרי 3 דקות בלי מגע
 
 let currentFamilyId = null;
+let authUser = null, redeeming = false, deviceConnect = null;
+const DEV_KEY = 'tk-device';
+const deviceWasPaired = () => { try { return !!localStorage.getItem(DEV_KEY); } catch { return false; } };
 let screen = { name: 'loading', kidId: null, date: todayStr() };
 let idleTimer = null;
 let timerTick = null;
@@ -38,14 +41,33 @@ if (DEMO) {
   currentFamilyId = 'demo';
   showKidSelect();
 } else {
-  const { onAuthChange, getFamilyIdForUser } = await import('./auth.js');
+  const authApi = await import('./auth.js');
+  const { onAuthChange, getFamilyIdForUser } = authApi;
   onAuthChange(async (user) => {
-    if (!user) return showNotSignedIn();
-    const familyId = await getFamilyIdForUser(user.uid);
-    if (!familyId) return showNoFamilyYet();
+    if (redeeming) return; // באמצע חיבור מכשיר בקוד
+    authUser = user;
+    if (!user) return showDeviceCode();
+    const familyId = await getFamilyIdForUser(user.uid, user.isAnonymous);
+    if (!familyId) return user.isAnonymous ? showDeviceCode(deviceWasPaired() ? 'revoked' : '') : showNoFamilyYet();
     currentFamilyId = familyId;
+    if (user.isAnonymous) { try { localStorage.setItem(DEV_KEY, '1'); } catch { /* ignore */ } }
     showKidSelect();
   });
+  deviceConnect = async (rawCode) => {
+    const db = await import('./db.js');
+    redeeming = true;
+    try {
+      let user = authUser;
+      if (!user) user = (await authApi.signInAsDevice()).user;
+      if (!user.isAnonymous) throw new Error('parent');
+      authUser = user;
+      const { familyId } = await db.redeemDeviceCode(user.uid, rawCode);
+      try { localStorage.setItem(DEV_KEY, '1'); } catch { /* ignore */ }
+      currentFamilyId = familyId;
+      redeeming = false;
+      showKidSelect();
+    } catch (e) { redeeming = false; throw e; }
+  };
 }
 
 // ---------- רענון אוטומטי בחצות / כשחוזרים לטאבלט ----------
@@ -67,17 +89,44 @@ function resetIdle() {
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
 
 // ---------- מסכים ----------
-function showNotSignedIn() {
+// מסך חיבור מכשיר ילדים בקוד (בלי חשבון Google). הקוד נוצר אצל ההורה: ניהול ← מכשירי ילדים.
+function showDeviceCode(reason = '') {
   unmountMascot();
+  stopWatching();
   screen = { name: 'signin', date: todayStr() };
   app.innerHTML = `
     <div class="empty-state">
-      <div class="big-emoji">👋</div>
-      <h2>עדיין לא מחוברים</h2>
-      <p>יש לבקש מהורה להתחבר דרך מסך הניהול.</p>
-      <a class="btn" href="admin/index.html">כניסת הורים</a>
-    </div>
-  `;
+      <img class="app-logo" src="assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="200" height="70">
+      <h2>חיבור מכשיר ילדים</h2>
+      ${reason === 'revoked' ? '<p style="color:#c0392b">המכשיר נותק על ידי ההורים. אפשר להקליד קוד חדש.</p>' : ''}
+      <p>הורים: במסך הניהול, בכרטיס "מכשירי ילדים", מקבלים קוד. מקלידים אותו כאן.</p>
+      <input id="dev-code" type="text" dir="ltr" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"
+        style="font-size:1.8rem; text-align:center; letter-spacing:.15em; width:11em; max-width:90%; padding:8px;">
+      <button class="btn" id="dev-go" style="margin-top:8px;">חיבור</button>
+      <p id="dev-msg" style="color:#c0392b; min-height:1.3em; margin:6px 0;"></p>
+      <a class="btn ghost" href="admin/index.html">כניסת הורים (עם Google)</a>
+    </div>`;
+  const input = document.getElementById('dev-code'), go = document.getElementById('dev-go'), msg = document.getElementById('dev-msg');
+  input.addEventListener('input', () => {
+    const c = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    input.value = c.length > 4 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+  });
+  const submit = async () => {
+    if (input.value.replace('-', '').length !== 8) { msg.textContent = 'הקוד הוא 8 תווים (4-4).'; return; }
+    go.disabled = true; msg.textContent = 'מתחבר...'; msg.style.color = 'var(--muted)';
+    try { await deviceConnect(input.value); }
+    catch (e) {
+      go.disabled = false; msg.style.color = '#c0392b';
+      msg.textContent = ({
+        bad: 'הקוד לא נמצא. בדקו שהוקלד נכון.',
+        used: 'הקוד כבר נוצל או נמחק. אפשר לבקש קוד חדש מההורים.',
+        expired: 'פג תוקף הקוד (24 שעות). אפשר לבקש קוד חדש מההורים.',
+        parent: 'המכשיר מחובר כהורה. התנתקו ממסך הניהול ונסו שוב.',
+      })[e.message] || 'החיבור נכשל. בדקו אינטרנט ונסו שוב.';
+    }
+  };
+  go.addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
 }
 
 function showNoFamilyYet() {
@@ -443,6 +492,10 @@ function celebrate(msg = 'יום מלא! קיבלת בונוס 🌟') {
 
 function showError(err, retry) {
   console.error(err);
+  // מכשיר ילדים שההורים ניתקו: חוזרים למסך הקוד
+  if (authUser?.isAnonymous && err?.code === 'permission-denied') {
+    import('./auth.js').then(a => a.getFamilyIdForUser(authUser.uid, true)).then(fid => { if (!fid) showDeviceCode('revoked'); }).catch(() => {});
+  }
   app.innerHTML = `
     <div class="empty-state">
       <div class="big-emoji">📡</div>

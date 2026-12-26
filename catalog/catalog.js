@@ -1,5 +1,5 @@
 // עריכת החנות והמשימות האישיות של המשפחה (פריטים, מחירים, משימות נוספות).
-import { onAuthChange, getFamilyIdForUser, signInWithGoogle } from '../js/auth.js';
+import { onAuthChange, getFamilyIdForUser, signInWithGoogle, showDeviceNotice } from '../js/auth.js';
 import { requireParentPin } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, updateFamilyMeta, updateKid } from '../js/db.js';
 import { SHOP_ITEMS, DEFAULT_SHOP_ITEMS } from '../js/shopCatalog.js';
@@ -25,6 +25,7 @@ onAuthChange(async user => {
     document.getElementById('signin').addEventListener('click', () => signInWithGoogle().catch(e => alert('ההתחברות נכשלה: ' + e.message)));
     return;
   }
+  if (user.isAnonymous) return showDeviceNotice(app);
   familyId = await getFamilyIdForUser(user.uid);
   if (!familyId) { location.href = '../setup/index.html'; return; }
   const fam = await getFamilyMeta(familyId); // טוען את הקטלוגים של המשפחה

@@ -38,10 +38,12 @@
 
 ## מבנה נתונים ב-Firestore
 ```
-users/{uid}                        → { familyId }
+users/{uid}                        → { familyId }  (הורה)  |  { familyId, role:'device', code }  (מכשיר ילדים, חיבור אנונימי)
+deviceCodes/{XXXX-XXXX}            → { familyId, name, createdAt, expiresAt (24 שעות), boundUid:null|uid, boundAt? }  (קוד חיבור למכשיר ילדים; הקוד גם ברשימה families/{id}.deviceCodes)
+families/{familyId}/private/admin  → { adminPinHash, adminPinSalt }  (קוד הורים; מכשיר ילדים לא קורא)
 payments/{id}                      → { familyId, familyName, amount, method, note, months, at }  (יומן תשלומים, מנהל על בלבד)
 invites/{CODE}                      → { usedBy:null|uid, familyId?, usedAt?, note, createdAt }  (הרשמה בהזמנה בלבד; נוצר ב-/superadmin/)
-families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, ownerEmail?, lastActiveAt?, kidCount?, blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
+families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, ownerEmail?, lastActiveAt?, kidCount?, deviceCodes?:[code], deviceLimit? (ברירת מחדל 2, עד 5; מנהל על), blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
 families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points,deadline?,earlyBy?,earlyBonus?}], shopOrders, dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
 families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, early:{taskId:points}, unlocked:{taskId:'open'|'HH:MM'}, homeworkText, bonusAwarded }
 ```
@@ -180,3 +182,13 @@ assets/icons/         אייקוני PWA
 תמונה (גם של ילדים, גם הלוגו) לממדים סבירים לפני השמירה, כך שזה כבר לא אמור
 לקרות. אם בכל זאת תיתקל בבעיה - כדאי לעבור בהמשך ל-Firebase Storage במקום
 לשמור את התמונה כ-base64 בתוך המסמך.
+
+## מכשירי ילדים (חיבור בקוד)
+- ההורה (חשבון Google) יוצר קוד במסך הניהול ← "מכשירי ילדים". המכשיר מקליד אותו, נכנס אנונימית (Firebase Anonymous Auth, חייב להיות מופעל בקונסולה) וקורא למסמך `deviceCodes/{code}`; באותו batch נוצר `users/{uid}` עם `role:'device'`.
+- הרשאות מכשיר (ב-`rules/firestore.rules`): קורא משפחה/ילדים/ימים; כותב רק `points`/`shopOrders` של ילד, `completed`/`early`/`bonusAwarded` ביום, `lastActiveAt`/`familyPoints` במשפחה. לא נוגע בהגדרות, בשחרור נעילות, בקוד הורים (מסמך `private/admin` נפרד) ולא יכול ליצור או למחוק ילדים.
+- מגבלה: `deviceLimit` (ברירת מחדל 2, מנהל העל מעלה עד 5) נאכפת בכללים דרך הרשימה `deviceCodes` במסמך המשפחה. ניתוק = מחיקת הקוד + מסמך ה-users + הסרה מהרשימה; המכשיר מאבד גישה מיד.
+- מכשיר מחובר בקוד שנכנס לניהול/הגדרות/קטלוג רואה הודעה ולא את המסך.
+
+## ניהול-על: ניסיון וארכיון
+- משפחה חדשה מקבלת 5 ימי ניסיון; מנהל העל מאריך ב-5/14/30 יום או רושם תשלום.
+- "העברה לארכיון" משעה את המשפחה (קריאה בלבד) ומוציאה אותה מהרשימה; הנתונים נשמרים ואפשר לשחזר. מחיקה סופית זמינה רק מתוך הארכיון.

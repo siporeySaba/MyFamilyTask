@@ -4,7 +4,7 @@ import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, getDocs, addDoc, serverTimestamp, increment, runTransaction, onSnapshot, writeBatch, deleteField
+  collection, getDocs, addDoc, serverTimestamp, query, where, increment, runTransaction, onSnapshot, writeBatch, deleteField
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function todayStr() {
@@ -21,6 +21,7 @@ export async function getFamilyMeta(familyId) {
   return meta;
 }
 
+export const TRIAL_DAYS = 5;
 export const normalizeInvite = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
 
 // בדיקת קוד הזמנה לפני יצירת משפחה: 'ok' | 'used' | 'missing'
@@ -37,8 +38,8 @@ export async function createFamily(uid, name, inviteCode, email) {
   const code = normalizeInvite(inviteCode);
   const ref = doc(collection(db, 'families'));
   const batch = writeBatch(db);
-  // 30 יום ניסיון מרגע ההרשמה (הכללים מאמתים שהתאריך הוא בערך 30 יום קדימה)
-  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + 30 * 864e5), ...(email ? { ownerEmail: email } : {}) });
+  // ניסיון קצר מרגע ההרשמה (הכללים מאמתים שהתאריך הוא בערך 5 ימים קדימה). מנהל העל מאריך ל-14/30 יום אחרי שמסדרים תשלום.
+  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5), ...(email ? { ownerEmail: email } : {}) });
   batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
   await batch.commit();
   return ref.id;
@@ -65,11 +66,40 @@ export async function deleteMyFamily(familyId, uid) {
     for (const d of days.docs) await deleteDoc(d.ref);
     await deleteDoc(k.ref);
   }
+  // מכשירי ילדים: מוחקים את הקודים ואת קישורי המכשירים (לפני המשפחה, כי הכללים בודקים אותה)
+  try {
+    for (const dv of await listDeviceCodes(familyId)) {
+      if (dv.boundUid) await deleteDoc(doc(db, 'users', dv.boundUid));
+      await deleteDoc(doc(db, 'deviceCodes', dv.code));
+    }
+    await deleteDoc(doc(db, 'families', familyId, 'private', 'admin'));
+  } catch { /* לא חוסם את המחיקה */ }
   await deleteDoc(doc(db, 'families', familyId));
   await deleteDoc(doc(db, 'users', uid));
 }
 
 // ---------- ניהול משפחות ומנויים (מנהל על) ----------
+// מחיקה מלאה של משפחה ע"י מנהל העל: ימים, ילדים, מכשירים וקישורי החשבונות שלהם, קוד הורים, המשפחה וחשבון המשתמש.
+// (יומן התשלומים וקוד ההזמנה נשארים, אלא אם מבקשים אחרת.)
+export async function adminDeleteFamily(familyId, ownerUid) {
+  const kids = await getDocs(collection(db, 'families', familyId, 'kids'));
+  for (const k of kids.docs) {
+    const days = await getDocs(collection(db, 'families', familyId, 'kids', k.id, 'days'));
+    for (const d of days.docs) await deleteDoc(d.ref);
+    await deleteDoc(k.ref);
+  }
+  for (const dv of await listDeviceCodes(familyId)) {
+    if (dv.boundUid) await deleteDoc(doc(db, 'users', dv.boundUid));
+    await deleteDoc(doc(db, 'deviceCodes', dv.code));
+  }
+  await deleteDoc(doc(db, 'families', familyId, 'private', 'admin'));
+  await deleteDoc(doc(db, 'families', familyId));
+  if (ownerUid) await deleteDoc(doc(db, 'users', ownerUid));
+}
+export async function deletePayment(id) {
+  await deleteDoc(doc(db, 'payments', id));
+}
+
 export async function listFamilies() {
   const snap = await getDocs(collection(db, 'families'));
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -89,6 +119,80 @@ export async function addPayment(p) {
 export async function listPayments() {
   const snap = await getDocs(collection(db, 'payments'));
   return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
+}
+
+// ---------- מכשירי ילדים (חיבור בקוד) ----------
+// ההורה יוצר קוד (מסמך deviceCodes/{code} + הקוד נכנס לרשימת deviceCodes במסמך המשפחה, באותו batch).
+// מכשיר אנונימי מממש אותו פעם אחת. הרשימה מוגבלת ל-deviceLimit (ברירת מחדל 2; מנהל העל מעלה עד 5).
+export const DEVICE_LIMIT_DEFAULT = 2;
+export const deviceLimitOf = family => Number(family?.deviceLimit) || DEVICE_LIMIT_DEFAULT;
+export function newDeviceCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const s = Array.from(bytes, b => chars[b % chars.length]).join('');
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}`;
+}
+export function normalizeDeviceCode(s) {
+  const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : '';
+}
+export async function listDeviceCodes(familyId) {
+  const snap = await getDocs(query(collection(db, 'deviceCodes'), where('familyId', '==', familyId)));
+  return snap.docs.map(d => ({ code: d.id, ...d.data() }));
+}
+// purge: קודים שפג תוקפם ולא מומשו – נמחקים באותה פעולה כדי לפנות מקום ברשימה
+export async function addDeviceCode(familyId, name, currentCodes, purge = []) {
+  const code = newDeviceCode();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'deviceCodes', code), {
+    familyId, name: String(name || '').trim().slice(0, 30) || 'מכשיר', createdAt: serverTimestamp(),
+    expiresAt: new Date(Date.now() + 24 * 36e5 - 120000), boundUid: null,
+  });
+  for (const c of purge) batch.delete(doc(db, 'deviceCodes', c));
+  batch.update(doc(db, 'families', familyId), { deviceCodes: [...currentCodes.filter(c => !purge.includes(c)), code] });
+  await batch.commit();
+  return code;
+}
+// ניתוק מכשיר (או מחיקת קוד שלא מומש): מוחק את הקוד, את קישור המכשיר, ומסיר מהרשימה
+export async function removeDevice(familyId, device, currentCodes) {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'deviceCodes', device.code));
+  if (device.boundUid) batch.delete(doc(db, 'users', device.boundUid));
+  batch.update(doc(db, 'families', familyId), { deviceCodes: currentCodes.filter(c => c !== device.code) });
+  await batch.commit();
+}
+export async function renameDevice(code, name) {
+  await updateDoc(doc(db, 'deviceCodes', code), { name: String(name || '').trim().slice(0, 30) || 'מכשיר' });
+}
+// צד המכשיר: מחזיר { familyId } או זורק Error עם message: 'bad' | 'used' | 'expired'
+export async function redeemDeviceCode(uid, rawCode) {
+  const code = normalizeDeviceCode(rawCode);
+  if (!code) throw new Error('bad');
+  let snap;
+  try { snap = await getDoc(doc(db, 'deviceCodes', code)); } catch { throw new Error('used'); } // קוד שנוצל חסום לקריאה
+  if (!snap.exists()) throw new Error('bad');
+  const d = snap.data();
+  if (d.boundUid) throw new Error('used');
+  if ((d.expiresAt?.toMillis?.() ?? 0) < Date.now()) throw new Error('expired');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'deviceCodes', code), { boundUid: uid, boundAt: serverTimestamp() });
+  batch.set(doc(db, 'users', uid), { familyId: d.familyId, role: 'device', code });
+  try { await batch.commit(); } catch { throw new Error('used'); }
+  return { familyId: d.familyId };
+}
+
+// ---------- קוד הורים (hash): מסמך פרטי שמכשיר ילדים לא קורא ----------
+export async function getParentPinDoc(familyId) {
+  try {
+    const snap = await getDoc(doc(db, 'families', familyId, 'private', 'admin'));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+}
+export async function setParentPinDoc(familyId, fields) {
+  await setDoc(doc(db, 'families', familyId, 'private', 'admin'), { adminPinHash: fields.adminPinHash, adminPinSalt: fields.adminPinSalt });
+}
+export async function deleteParentPinDoc(familyId) {
+  await deleteDoc(doc(db, 'families', familyId, 'private', 'admin'));
 }
 
 // ---------- קודי הזמנה (מנהל על) ----------

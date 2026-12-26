@@ -1,5 +1,5 @@
-import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily } from '../js/db.js';
+import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDeviceNotice } from '../js/auth.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf } from '../js/db.js';
 import { planBannerHtml } from '../js/plan.js';
 import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
@@ -18,6 +18,7 @@ onAuthChange(async (user) => {
     showSignIn();
     return;
   }
+  if (user.isAnonymous) return showDeviceNotice(app);
   familyId = await getFamilyIdForUser(user.uid);
   if (!familyId) {
     location.href = '../setup/index.html';
@@ -44,7 +45,7 @@ function showSignIn() {
 
 // חיסכון בקריאות Firestore: טוענים הכול פעם אחת בכניסה (משפחה, ילדים, והיום של כל ילד).
 // אחרי פעולה מרעננים רק את הילד שהשתנה (2 קריאות) ומציירים מחדש מהזיכרון, בלי רשת.
-let state = { family: null, kids: [], days: {}, weeks: {} };
+let state = { family: null, kids: [], days: {}, weeks: {}, devices: [], newCode: null };
 
 async function render(user) {
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
@@ -53,9 +54,76 @@ async function render(user) {
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
   const [family, kids] = await Promise.all([getFamilyMeta(familyId), getKids(familyId)]);
   const dayList = await Promise.all(kids.map(k => getDay(familyId, k.id)));
-  state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {} };
+  const devices = await listDeviceCodes(familyId).catch(() => []);
+  state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {}, devices, newCode: null };
   touchActivity(familyId, family, user.email);
   draw(user);
+}
+
+// ---------- מכשירי ילדים (חיבור בקוד, בלי חשבון Google) ----------
+const devExpired = d => !d.boundUid && (d.expiresAt?.toMillis?.() ?? 0) < Date.now();
+function devicesCardHtml(family) {
+  const limit = deviceLimitOf(family);
+  const rows = state.devices.map(d => {
+    const status = d.boundUid ? '<b style="color:#1e8449">✓ מחובר</b>'
+      : devExpired(d) ? '<span style="color:#c0392b">פג תוקף (אפשר למחוק וליצור קוד חדש)</span>'
+      : `ממתין לחיבור · קוד: <b class="num" dir="ltr" style="letter-spacing:.12em">${esc(d.code)}</b>`;
+    return `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 0; border-top:1px solid #eee;">
+      <div style="flex:1; min-width:180px;"><b>${esc(d.name || 'מכשיר')}</b><br><small>${status}</small></div>
+      <button class="btn ghost" data-dev-rename="${esc(d.code)}">✏️ שם</button>
+      <button class="btn ghost" data-dev-del="${esc(d.code)}">${d.boundUid ? '⛔ ניתוק' : '🗑️ מחיקה'}</button>
+    </div>`;
+  }).join('');
+  const nc = state.newCode;
+  return `<div class="card" id="devices-card">
+    <h2>📱 מכשירי ילדים</h2>
+    <p style="color:var(--muted); margin-top:0;">טאבלט או טלפון של ילד מתחבר בקוד, בלי חשבון Google של ההורים. אפשר עד ${limit} מכשירים; ניתוק מנתק את המכשיר מיד.</p>
+    ${nc ? `<div style="background:#eafaf1; border:2px solid #1e8449; border-radius:12px; padding:12px; margin:8px 0; text-align:center;">
+      <div>הקוד של <b>${esc(nc.name)}</b> (תקף 24 שעות, למכשיר אחד):</div>
+      <div class="num" dir="ltr" style="font-size:2rem; font-weight:800; letter-spacing:.15em; margin:6px 0;">${esc(nc.code)}</div>
+      <div style="font-size:.9rem;">במכשיר של הילד פותחים את <b dir="ltr">${esc(location.origin + location.pathname.replace(/admin\/.*$/, ''))}</b> ומקלידים את הקוד.</div>
+    </div>` : ''}
+    <div id="dev-list">${rows || '<p style="color:var(--muted)">עדיין אין מכשירים.</p>'}</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+      <input id="dev-name" type="text" maxlength="30" placeholder="למי המכשיר? (למשל: הטאבלט של דני)" style="flex:1; min-width:200px;">
+      <button class="btn" id="dev-add">➕ הוספת מכשיר</button>
+    </div>
+  </div>`;
+}
+function bindDevices(user) {
+  const reload = async () => { state.devices = await listDeviceCodes(familyId).catch(() => state.devices); draw(user); };
+  const listCodes = () => state.family?.deviceCodes || [];
+  document.getElementById('dev-add')?.addEventListener('click', async () => {
+    const name = document.getElementById('dev-name').value.trim();
+    if (!name) return alert('כתבו למי המכשיר, למשל "הטאבלט של דני".');
+    const known = new Set(state.devices.map(d => d.code));
+    // מפנים מקום: קודים שפג תוקפם ולא מומשו, וקודים ברשימה בלי מסמך
+    const purge = [...state.devices.filter(devExpired).map(d => d.code), ...listCodes().filter(c => !known.has(c))];
+    const active = listCodes().filter(c => !purge.includes(c)).length;
+    if (active >= deviceLimitOf(state.family)) return alert(`אפשר עד ${deviceLimitOf(state.family)} מכשירים. כדי להוסיף עוד, נתקו מכשיר קיים או פנו אלינו.`);
+    const btn = document.getElementById('dev-add'); btn.disabled = true;
+    try {
+      const code = await addDeviceCode(familyId, name, listCodes(), purge);
+      state.family.deviceCodes = [...listCodes().filter(c => !purge.includes(c)), code];
+      state.newCode = { code, name };
+      await reload();
+    } catch (err) { btn.disabled = false; alert('לא הצלחנו ליצור קוד: ' + err.message); }
+  });
+  document.querySelectorAll('[data-dev-del]').forEach(b => b.addEventListener('click', async () => {
+    const d = state.devices.find(x => x.code === b.dataset.devDel); if (!d) return;
+    if (!confirm(d.boundUid ? `לנתק את "${d.name}"? המכשיר יחזור למסך הקוד.` : `למחוק את הקוד של "${d.name}"?`)) return;
+    try {
+      await removeDevice(familyId, d, listCodes());
+      state.family.deviceCodes = listCodes().filter(c => c !== d.code);
+      state.newCode = null;
+      await reload();
+    } catch (err) { alert('הפעולה נכשלה: ' + err.message); }
+  }));
+  document.querySelectorAll('[data-dev-rename]').forEach(b => b.addEventListener('click', async () => {
+    const d = state.devices.find(x => x.code === b.dataset.devRename); if (!d) return;
+    const n = prompt('שם המכשיר:', d.name || ''); if (n === null || !n.trim()) return;
+    try { await renameDevice(d.code, n); await reload(); } catch (err) { alert('לא נשמר: ' + err.message); }
+  }));
 }
 
 // רענון ילד אחד אחרי פעולה. withFamily: כשהפעולה יכולה לשנות את המונה המשפחתי (בונוס יום מלא).
@@ -104,6 +172,8 @@ function draw(user) {
       <textarea id="blessing-text" rows="3" placeholder="למשל: אנחנו גאים בכם היום! ❤️">${esc(family?.blessingText || '')}</textarea>
     </div>
 
+    ${devicesCardHtml(family)}
+
     ${changePinCardHtml()}
 
     <details class="card" style="border:1px solid #f1c0c0;">
@@ -126,6 +196,7 @@ function draw(user) {
 
   // מחיקת משפחה: דורש הקלדת שם המשפחה ואישור נוסף
   bindChangePin(familyId, f => Object.assign(state.family, f));
+  bindDevices(user);
   const delInput = document.getElementById('del-confirm'), delBtn = document.getElementById('del-family');
   delInput.addEventListener('input', () => { delBtn.disabled = !delInput.value.trim() || delInput.value.trim() !== (family?.name || '').trim(); });
   delBtn.addEventListener('click', async () => {
