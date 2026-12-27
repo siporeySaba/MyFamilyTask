@@ -47,6 +47,21 @@ function showSignIn() {
 // אחרי פעולה מרעננים רק את הילד שהשתנה (2 קריאות) ומציירים מחדש מהזיכרון, בלי רשת.
 let state = { family: null, kids: [], days: {}, weeks: {}, devices: [], newCode: null };
 
+const NAV_LINKS = [
+  { href: '../setup/index.html', icon: '👨‍👩‍👧', title: 'ילדים ומשימות',
+    text: 'הוספת ילד, שם ותמונה, בחירת המשימות היומיות של כל ילד, הנקודות והבונוס.',
+    need: 'כשרוצים לשנות מה כל ילד צריך לעשות.' },
+  { href: '../catalog/index.html', icon: '🛍️', title: 'חנות הפרסים ומשימות משלי',
+    text: 'עריכת הפרסים בחנות ומחיריהם, והוספת משימות שלא קיימות ברשימה.',
+    need: 'כשרוצים להתאים את הפרסים והמשימות למשפחה שלכם.' },
+  { href: '../shop/print.html', icon: '🖨️', title: 'מחירון להדפסה', blank: true,
+    text: 'דף מעוצב עם כל הפרסים והמחירים, להדפסה ולתלייה בבית.',
+    need: 'כדי שהילדים יראו למה הם חוסכים גם בלי המסך.' },
+  { href: '../about/index.html', icon: 'ℹ️', title: 'איך משתמשים',
+    text: 'מדריך קצר: צעדים ראשונים, מה יש באפליקציה וחיבור טאבלט של הילדים.',
+    need: 'כשמתחילים, או כשמשהו לא ברור.' },
+];
+
 async function render(user) {
   app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
   const family0 = await getFamilyMeta(familyId);
@@ -183,12 +198,15 @@ function draw(user) {
       <button class="btn ghost" id="del-family" style="margin-top:8px;" disabled>מחיקה סופית</button>
     </details>
 
-    <div class="link-row">
-      <a href="../about/index.html">ℹ️ איך משתמשים</a> ·
-      <a href="../setup/index.html">עריכת ילדים ומשימות</a> ·
-      <a href="../catalog/index.html">🛍️ החנות והמשימות שלי</a> ·
-      <a href="../shop/print.html" target="_blank">🖨️ מחירון חנות ההפתעות להדפסה</a>
-    </div>
+    <nav class="nav-cards" aria-label="עוד מסכים">
+      <h2>עוד באפשרותכם</h2>
+      ${NAV_LINKS.map(l => `
+      <a class="nav-card" href="${l.href}"${l.blank ? ' target="_blank"' : ''}>
+        <span class="nav-ico" aria-hidden="true">${l.icon}</span>
+        <span class="nav-txt"><strong>${l.title}</strong><span>${l.text}</span><em>${l.need}</em></span>
+        <span class="nav-go" aria-hidden="true">←</span>
+      </a>`).join('')}
+    </nav>
   `;
 
   window.scrollTo(0, scrollY);

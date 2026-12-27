@@ -365,6 +365,18 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .link-row { margin-top: 24px; text-align: center; }
 .link-row a { color: var(--muted); text-decoration: underline; }
 
+/* ---- כפתורי ניווט עם הסבר (מסך הורים) ---- */
+.nav-cards { margin-top: 24px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.nav-cards h2 { grid-column: 1 / -1; margin: 0; font-size: 1.15rem; }
+.nav-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--card); color: var(--text); text-decoration: none; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .12s, border-color .12s; }
+.nav-card:hover, .nav-card:focus-visible { border-color: var(--primary); }
+.nav-card:active { transform: scale(.98); }
+.nav-ico { flex: none; width: 52px; height: 52px; display: grid; place-items: center; font-size: 1.7rem; background: var(--primary-soft); border-radius: 16px; }
+.nav-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: .92rem; line-height: 1.4; }
+.nav-txt strong { font-size: 1.08rem; }
+.nav-txt em { font-style: normal; color: var(--primary-dark); font-weight: 500; }
+.nav-go { flex: none; font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+
 /* ---- גרף שבועי (מסך הורים) ---- */
 .week { margin: 4px 0 16px; }
 .week-title { font-size: .9rem; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
