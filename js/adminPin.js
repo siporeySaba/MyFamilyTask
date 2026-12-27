@@ -3,6 +3,7 @@
 // ניהול-על: במסמך app_config/adminPin.
 // מטרה: למנוע מילד שפותח את כתובת הניהול באותו מכשיר להיכנס. זו לא הגנה מפני מי שמתעסק בקוד הדפדפן.
 import { updateFamilyMeta, getAdminPinConfig, setAdminPinConfig, getParentPinDoc, setParentPinDoc, removeField } from './db.js';
+import { heroHtml, footHtml, tkToast } from './brand.js';
 
 const OK_KEY = 'tk-pin-ok-';
 const FAIL_KEY = 'tk-pin-fail-';
@@ -55,9 +56,10 @@ function setFail(id, v) {
 
 function shell(app, inner, label) {
   app.innerHTML = `
-    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>${label}</span></div>
+    ${heroHtml({ mascot: 'stop', badge: label, title: 'רגע, מי שם?', sub: 'כאן נכנסים רק ההורים.' })}
     <div class="card" style="max-width:380px; margin:30px auto; text-align:center;">${inner}</div>
-    <p style="text-align:center"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>`;
+    <p style="text-align:center"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
+    ${footHtml()}`;
 }
 
 const pinInput = (id, label) =>
@@ -189,7 +191,7 @@ export function bindChangePin(familyId, onChanged) {
       try { await updateFamilyMeta(familyId, { adminPinHash: removeField(), adminPinSalt: removeField() }); } catch { /* אין מה להסיר */ }
       onChanged(f);
       document.getElementById('newpin').value = '';
-      alert('הקוד עודכן ✓');
+      tkToast('הקוד עודכן ✓', 'focus');
     } catch (err) { alert('לא נשמר: ' + err.message); }
   });
 }

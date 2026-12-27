@@ -1,4 +1,5 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily, showDeviceNotice } from '../js/auth.js';
+import { heroHtml, footHtml } from '../js/brand.js';
 import { requireParentPin, pinFields, validPin, markUnlocked } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid, setParentPinDoc } from '../js/db.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
@@ -41,9 +42,8 @@ onAuthChange(async (user) => {
 
 function showSignIn() {
   app.innerHTML = `
-    <div style="text-align:center; margin-top:60px;">
-      <h2>הגדרת המשפחה 👨‍👩‍👧‍👦</h2>
-      <p>כדי להתחיל, יש להתחבר עם חשבון Google.</p>
+    <div style="text-align:center; max-width:560px; margin:24px auto; padding:0 16px;">
+      ${heroHtml({ mascot: 'wave', badge: 'הגדרת המשפחה', title: 'ברוכים הבאים', sub: 'כדי להתחיל, מתחברים עם חשבון Google.' })}
       <button class="btn" id="google-signin">התחברות עם Google</button>
       <p><a href="../about/index.html">ℹ️ פעם ראשונה? איך מתחילים</a></p>
     </div>
@@ -59,8 +59,7 @@ function showSignIn() {
 
 function render() {
   app.innerHTML = `
-    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>הגדרת המשפחה</span></div>
-    <h1>הגדרת המשפחה 👨‍👩‍👧‍👦</h1>
+    ${heroHtml({ mascot: 'focus', badge: 'הגדרת המשפחה', title: 'מתארגנים יחד', sub: 'כמה דקות, והילדים מתחילים לתקתק.' })}
 
     ${familyId ? '' : `
     <div class="card">
@@ -92,6 +91,7 @@ function render() {
 
     <button class="btn" id="save-btn">שמירה והמשך ←</button>
     <div class="link-row"><a href="../catalog/index.html">🛍️ החנות והמשימות שלי</a> · <a href="../about/index.html" target="_blank">ℹ️ איך משתמשים</a></div>
+    ${footHtml()}
   `;
 
   document.getElementById('fam-name').addEventListener('input', e => state.name = e.target.value);

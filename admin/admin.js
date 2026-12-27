@@ -2,6 +2,7 @@ import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDe
 import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal } from '../js/db.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml } from '../js/plan.js';
+import { heroHtml, footHtml, sayHtml, tkToast } from '../js/brand.js';
 import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
@@ -30,8 +31,8 @@ onAuthChange(async (user) => {
 
 function showSignIn() {
   app.innerHTML = `
-    <div style="text-align:center; margin-top:60px;">
-      <h2>ניהול - כניסת הורים 👨‍👩‍👧‍👦</h2>
+    <div style="text-align:center; max-width:560px; margin:24px auto; padding:0 16px;">
+      ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: 'כניסת הורים', sub: 'מתחברים עם חשבון Google של המשפחה.' })}
       <button class="btn" id="google-signin">התחברות עם Google</button>
     </div>
   `;
@@ -91,6 +92,7 @@ function goalCardHtml(family) {
       <p><strong>${g.ready
         ? `🎉 הגעתם ליעד!${g.ready > 1 ? ` ${g.ready} פרסים מחכים.` : ''} נצברו ${g.total} נקודות`
         : `${g.total} מתוך ${FAMILY_GOAL} · חסרות ${g.missing}`}</strong></p>
+      ${g.ready ? sayHtml('cheer', 'כל הכבוד לכל הבית! הפרס מחכה לכם.') : ''}
       <button class="btn" id="goal-redeem" ${g.ready ? '' : 'disabled'}>מימוש ${FAMILY_GOAL} נקודות 🎉</button>
       ${g.ready ? `<p style="color:var(--muted); margin-bottom:0;">אחרי המימוש יישארו ${g.total - FAMILY_GOAL} נקודות לפרס הבא.</p>` : ''}
     </div>`;
@@ -103,7 +105,8 @@ function bindGoal(user) {
     clearTimeout(debounceTimers.prize);
     debounceTimers.prize = setTimeout(async () => {
       const msg = document.getElementById('prize-msg');
-      try { await updateFamilyMeta(familyId, { familyPrize: input.value.trim() }); if (msg) msg.textContent = ''; }
+      try { await updateFamilyMeta(familyId, { familyPrize: input.value.trim() }); if (msg) msg.textContent = '';
+        if (input.value.trim()) tkToast('הפרס נשמר!'); }
       catch (err) { console.error(err); if (msg) msg.textContent = 'הפרס לא נשמר. בדקו את האינטרנט ונסו שוב.'; }
     }, 600);
   });
@@ -114,6 +117,7 @@ function bindGoal(user) {
     try {
       state.family = { ...state.family, familyPoints: await redeemFamilyGoal(familyId) };
       draw(user);
+      tkToast('תיקתקתם! זמן לפרס המשפחתי 🎉');
     } catch (err) {
       btn.disabled = false;
       alert(err.message === 'not-enough' ? 'אין מספיק נקודות משפחתיות.' : 'השמירה נכשלה: ' + err.message);
@@ -142,7 +146,7 @@ function devicesCardHtml(family) {
       <div class="num" dir="ltr" style="font-size:2rem; font-weight:800; letter-spacing:.15em; margin:6px 0;">${esc(nc.code)}</div>
       <div style="font-size:.9rem;">במכשיר של הילד פותחים את <b dir="ltr">${esc(location.origin + location.pathname.replace(/admin\/.*$/, ''))}</b> ומקלידים את הקוד.</div>
     </div>` : ''}
-    <div id="dev-list">${rows || '<p style="color:var(--muted)">עדיין אין מכשירים.</p>'}</div>
+    <div id="dev-list">${rows || sayHtml('message', 'עדיין אין מכשירים. נחבר את הטאבלט של הילדים?')}</div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
       <input id="dev-name" type="text" maxlength="30" placeholder="למי המכשיר? (למשל: הטאבלט של דני)" style="flex:1; min-width:200px;">
       <button class="btn" id="dev-add">➕ הוספת מכשיר</button>
@@ -207,11 +211,8 @@ function draw(user) {
   const kidCards = kids.map(kid => kidCardHtml(kid, outOfStock));
 
   app.innerHTML = `
-    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>ניהול להורים</span></div>
-    <div class="top-bar">
-      <a class="btn ghost" href="../index.html">‹ למסך הילדים</a>
-      <h1>ניהול - ${esc(family?.name || '')}</h1>
-    </div>
+    ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: esc(family?.name || 'המשפחה שלנו'), sub: 'כיף שבאתם. כאן מנהלים את היום של הילדים.' })}
+    <p style="margin:0 0 8px"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
     ${planBannerHtml(family)}
     <p style="color:var(--muted)">
       ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -219,7 +220,7 @@ function draw(user) {
       <button class="btn ghost" id="signout-btn" style="margin-right:10px;">התנתקות</button>
     </p>
 
-    ${kidCards.join('')}
+    ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
     ${goalCardHtml(family)}
 
@@ -251,6 +252,7 @@ function draw(user) {
         <span class="nav-go" aria-hidden="true">←</span>
       </a>`).join('')}
     </nav>
+    ${footHtml()}
   `;
 
   window.scrollTo(0, scrollY);
@@ -412,6 +414,7 @@ function draw(user) {
         await grantPoints(familyId, kid.id, amount);
         await refreshKid(kid.id);
         draw(user);
+        tkToast(`${amount} נקודות בונוס ל${kid.name}!`);
       } catch (err) {
         grantBtn.disabled = false;
         alert('השמירה נכשלה: ' + err.message);
@@ -428,6 +431,7 @@ function draw(user) {
           await setOrderStatus(familyId, kid.id, order.id, 'delivered');
           await refreshKid(kid.id);
           draw(user);
+          tkToast(`${it.name} ל${kid.name}. תתחדשו!`, 'gift');
         } catch (err) {
           redeemBtn.disabled = false;
           alert(err.message === 'not-enough' ? `ליתרה של ${kid.name} אין מספיק נקודות.` : 'השמירה נכשלה: ' + err.message);
@@ -448,6 +452,7 @@ function draw(user) {
         await redeemPoints(familyId, kid.id, amount);
         await refreshKid(kid.id);
         draw(user);
+        tkToast(`התגמול של ${kid.name} נרשם`, 'gift');
       }
     });
   });

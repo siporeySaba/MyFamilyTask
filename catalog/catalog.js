@@ -1,5 +1,6 @@
 // עריכת החנות והמשימות האישיות של המשפחה (פריטים, מחירים, משימות נוספות).
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, showDeviceNotice } from '../js/auth.js';
+import { heroHtml, footHtml, tkToast } from '../js/brand.js';
 import { requireParentPin } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, updateFamilyMeta, updateKid } from '../js/db.js';
 import { SHOP_ITEMS, DEFAULT_SHOP_ITEMS } from '../js/shopCatalog.js';
@@ -17,8 +18,8 @@ const attr = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 onAuthChange(async user => {
   if (!user) {
     app.innerHTML = `
-      <div style="text-align:center; margin-top:60px;">
-        <h2>החנות והמשימות שלי 🛍️</h2>
+      <div style="text-align:center; max-width:560px; margin:24px auto; padding:0 16px;">
+      ${heroHtml({ mascot: 'gift', badge: 'ניהול להורים', title: 'החנות והמשימות שלי', sub: 'מתחברים עם חשבון Google של המשפחה.' })}
         <p>כדי לערוך, יש להתחבר עם חשבון Google.</p>
         <button class="btn" id="signin">התחברות עם Google</button>
       </div>`;
@@ -56,11 +57,8 @@ function taskRow(t, i) {
 
 function render() {
   app.innerHTML = `
-    <div class="adm-brand"><img src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52"><span>ניהול להורים</span></div>
-    <div class="top-bar">
-      <a class="btn ghost" href="../admin/index.html">‹ למסך הניהול</a>
-      <h1>החנות והמשימות שלי 🛍️</h1>
-    </div>
+    ${heroHtml({ mascot: 'gift', badge: 'ניהול להורים', title: 'החנות והמשימות שלי', sub: 'בוחרים אילו הפתעות ומשימות מחכות לילדים.' })}
+    <p style="margin:0 0 8px"><a class="btn ghost" href="../admin/index.html">‹ למסך הניהול</a></p>
 
     <div class="card">
       <h2>חנות ההפתעות</h2>
@@ -83,6 +81,7 @@ function render() {
 
     <button class="btn" id="save">שמירה</button>
     <p id="msg" class="cat-note" style="text-align:center;"></p>
+    ${footHtml()}
   `;
 
   app.querySelectorAll('#shop-rows input').forEach(el => el.addEventListener('input', e => {
@@ -133,6 +132,7 @@ async function save() {
     shop = shopItems; tasks = customTasks;
     render();
     document.getElementById('msg').textContent = 'נשמר ✓';
+    tkToast('החנות והמשימות נשמרו!');
   } catch (err) {
     btn.disabled = false;
     msg.textContent = 'השמירה נכשלה: ' + err.message;

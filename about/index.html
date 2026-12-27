@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
 <style>
   .about { max-width: 720px; margin: 0 auto; line-height: 1.6; }
@@ -26,16 +26,24 @@
   .about ol li { margin-bottom: 8px; }
   .about .part { margin: 28px 0 12px; scroll-margin-top: 12px; }
   .about .toc { display: flex; flex-wrap: wrap; gap: 8px; }
-  .about .toc a { background: #fbf5e6; border-radius: 999px; padding: 8px 16px; color: inherit; font-weight: 700; text-decoration: none; }
+  .about .toc a { background: var(--card); box-shadow: 0 3px 0 var(--line); border-radius: 999px; padding: 8px 16px; color: inherit; font-weight: 700; text-decoration: none; }
   .about h2 { margin-top: 0; }
   .about li { margin-bottom: 8px; }
-  .about .tip { background: #fbf5e6; border-radius: 14px; padding: 10px 14px; margin: 10px 0 0; }
+  .about .part { display: flex; align-items: center; gap: 10px; color: var(--primary-dark); }
+  .about .part img { width: 64px; height: auto; flex: none; }
+  .about .card h2 { font-size: 1.25rem; }
 </style>
 </head>
-<body>
+<body class="tk-fonts">
 <main class="screen about">
-  <h1>איך משתמשים ⭐</h1>
-  <p>הילדים מסמנים משימות בטאבלט, צוברים נקודות ובוחרים הפתעות. ההורים מגדירים ומנהלים מהטלפון.</p>
+  <header class="tk-hero">
+    <div class="tk-hero-txt">
+      <img class="tk-hero-logo" src="../assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="150" height="52">
+      <h1>איך משתמשים</h1>
+      <p>הילדים מתקתקים בטאבלט, ההורים מנהלים מהטלפון.</p>
+    </div>
+    <img class="tk-hero-pose" src="../assets/taktuki/wave.png" alt="">
+  </header>
   <nav class="toc">
     <a href="#start">מתחילים</a>
     <a href="#points">נקודות ובונוסים</a>
@@ -44,7 +52,7 @@
     <a href="#help">תקלות</a>
   </nav>
 
-  <h2 class="part" id="start">מתחילים: פעם אחת, לפי הסדר</h2>
+  <h2 class="part" id="start"><img src="../assets/taktuki/s/run.png" alt="">מתחילים: פעם אחת, לפי הסדר</h2>
 
   <section class="card">
     <h2>1. מקימים משפחה</h2>
@@ -54,7 +62,7 @@
       <li><b>קוד הורים</b> בן 4 ספרות. הוא פותח את מסכי הניהול, אז בחרו קוד שהילדים לא מכירים.</li>
       <li><b>שם המשפחה.</b></li>
     </ul>
-    <p class="tip">💡 משפחה חדשה מתחילה בתקופת ניסיון. כשהיא עומדת להסתיים מופיעה הודעה במסך הניהול.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt="" loading="lazy"><p>משפחה חדשה מתחילה בתקופת ניסיון. כשהיא עומדת להסתיים מופיעה הודעה במסך הניהול.</p></div>
   </section>
 
   <section class="card">
@@ -66,13 +74,13 @@
       <li>לא חובה: שעת נעילה ובונוס לזריזים.</li>
     </ul>
     <p>בסוף לוחצים "שמירה והמשך". אפשר לחזור ולשנות בכל זמן.</p>
-    <p class="tip">💡 מתחילים בקטן: 4–5 משימות שהילד באמת יכול להצליח בהן. אחרי שבוע מוסיפים.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/focus.png" alt="" loading="lazy"><p>מתחילים בקטן: 4–5 משימות שהילד באמת יכול להצליח בהן. אחרי שבוע מוסיפים.</p></div>
   </section>
 
   <section class="card">
     <h2>3. מתאימים את החנות</h2>
     <p>ב<a href="../catalog/index.html">"החנות והמשימות שלי"</a> מוסיפים פרסים, משנים שם ומחיר, ומוסיפים משימות משלכם. אם לא נוגעים, יש מחירון מוכן.</p>
-    <p class="tip">💡 פרס לא חייב להיות ממתק: "לבחור מה אוכלים בשבת", "עוד סיפור לפני השינה", "טיול עם אבא".</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/gift.png" alt="" loading="lazy"><p>פרס לא חייב להיות ממתק: "לבחור מה אוכלים בשבת", "עוד סיפור לפני השינה", "טיול עם אבא".</p></div>
   </section>
 
   <section class="card">
@@ -84,15 +92,15 @@
       <li>בתפריט ⋮ בוחרים "התקנה" או "הוספה למסך הבית".</li>
     </ol>
     <p>אפשר עד 2 מכשירים. מכשיר אבד או הוחלף? "ניתוק" באותו כרטיס, והוא מתנתק מיד.</p>
-    <p class="tip">💡 מכשיר שחובר בקוד רואה רק את מסך הילדים. הוא לא נכנס לניהול ולא משנה הגדרות.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/stop.png" alt="" loading="lazy"><p>מכשיר שחובר בקוד רואה רק את מסך הילדים. הוא לא נכנס לניהול ולא משנה הגדרות.</p></div>
   </section>
 
   <section class="card">
     <h2>5. מתקינים את הניהול בטלפון של ההורה</h2>
-    <p>פותחים את <a href="../admin/index.html">מסך הניהול</a>, מתחברים ומוסיפים למסך הבית. לניהול יש אייקון משלו, עם כוכב ומנעול. ההורה השני מתחבר עם <b>אותו חשבון Google</b>.</p>
+    <p>פותחים את <a href="../admin/index.html">מסך הניהול</a>, מתחברים ומוסיפים למסך הבית. לניהול יש אייקון משלו: תקתוקי על רקע כתום. ההורה השני מתחבר עם <b>אותו חשבון Google</b>.</p>
   </section>
 
-  <h2 class="part" id="points">נקודות ובונוסים</h2>
+  <h2 class="part" id="points"><img src="../assets/taktuki/s/cheer.png" alt="">נקודות ובונוסים</h2>
 
   <section class="card">
     <h2>⭐ הנקודות האישיות: שלושה מספרים</h2>
@@ -101,7 +109,7 @@
       <li><b>יתרה:</b> מה שאפשר לקנות איתו. רק קנייה מורידה ממנה.</li>
       <li><b>סה"כ:</b> כל מה שצבר מאז ההתחלה. לא יורד כשקונים.</li>
     </ul>
-    <p class="tip">💡 נקודות של היום נכנסות ליתרה <b>למחרת</b>. כך ההורים מספיקים לראות מה סומן לפני שקונים.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/idle.png" alt="" loading="lazy"><p>נקודות של היום נכנסות ליתרה <b>למחרת</b>. כך ההורים מספיקים לראות מה סומן לפני שקונים.</p></div>
   </section>
 
   <section class="card">
@@ -111,7 +119,7 @@
       <li><b>בונוס לזריזים:</b> מי שמסיים משימה לפני השעה שקבעתם. אישי בלבד.</li>
       <li><b>בונוס מההורה:</b> על עזרה, ויתור או מאמץ מיוחד. מסך הניהול ← פותחים את הילד ← "⭐ בונוס". נכנס <b>מיד</b> ליתרה ולסה"כ. אישי בלבד.</li>
     </ul>
-    <p class="tip">💡 לדוגמה: 5 משימות של 5 נקודות ובונוס יום מלא של 5 הם 30 נקודות ביום. פרס של 90 נקודות הוא 3 ימים מלאים. כדאי שיהיו בחנות גם פרסים קרובים וגם חלום גדול.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/cheer.png" alt="" loading="lazy"><p>לדוגמה: 5 משימות של 5 נקודות ובונוס יום מלא של 5 הם 30 נקודות ביום. פרס של 90 נקודות הוא 3 ימים מלאים. כדאי שיהיו בחנות גם פרסים קרובים וגם חלום גדול.</p></div>
   </section>
 
   <section class="card">
@@ -120,7 +128,7 @@
     <p><b>כל 120 נקודות הן פרס לכל המשפחה.</b> הילדים רואים במסך הפתיחה פס התקדמות, כמה עוד חסר ומה הפרס.</p>
     <p><b>קובעים פרס:</b> מסך הניהול ← "🏡 היעד המשפחתי" ← כותבים בשדה "מה הפרס?". כל משפחה בוחרת את שלה, למשל: טאבון בחוץ, ערב מדורה, ערב סרט משפחתי, יציאה למסעדה או כל בילוי משפחתי אחר.</p>
     <p><b>מממשים:</b> כשהגעתם ל־120, לוחצים באותו כרטיס "מימוש 120 נקודות". יורדות 120 בלבד, העודף נשמר, והילדים ממשיכים לצבור לפרס הבא. אחרי המימוש כדאי לכתוב את הפרס הבא.</p>
-    <p class="tip">💡 זה פרס שאף ילד לא משיג לבד, ולכן הם מעודדים זה את זה. לא מומלץ להאשים את מי שלא השלים יום.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/run.png" alt="" loading="lazy"><p>זה פרס שאף ילד לא משיג לבד, ולכן הם מעודדים זה את זה. לא מומלץ להאשים את מי שלא השלים יום.</p></div>
   </section>
 
   <section class="card">
@@ -132,13 +140,13 @@
     </ol>
   </section>
 
-  <h2 class="part" id="daily">ביום־יום: איך זה עוזר בבית</h2>
+  <h2 class="part" id="daily"><img src="../assets/taktuki/s/focus.png" alt="">ביום־יום: איך זה עוזר בבית</h2>
 
   <section class="card">
     <h2>⏱️ טיימר: כשמתחילים להימרח</h2>
     <p>ילד תקוע על צחצוח שיניים או על פיג׳מה? נותנים למשימה <b>חמש דקות</b>. על האריח שלו מופיעה ספירה לאחור, ואם לא סיים, המשימה ננעלת להיום.</p>
     <p><b>איך:</b> מסך הניהול ← פותחים את הילד ← "משימות היום" ← כותבים מספר דקות ← "⏱️ טיימר".</p>
-    <p class="tip">💡 אומרים פעם אחת "שמתי לך חמש דקות", והשעון מזכיר במקומכם.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/stop.png" alt="" loading="lazy"><p>אומרים פעם אחת "שמתי לך חמש דקות", והשעון מזכיר במקומכם.</p></div>
   </section>
 
   <section class="card">
@@ -148,7 +156,7 @@
       <li><b>זריזים:</b> מי שמסיים לפני שעה שקבעתם מקבל נקודות נוספות.</li>
       <li><b>גמישות:</b> יום חריג? "🔓 פתיחה" משחררת את המשימה להיום. "🔒 נעילה" סוגרת אותה מיד.</li>
     </ul>
-    <p class="tip">💡 כדאי להתחיל בבונוס, ולהוסיף נעילה רק איפה שבאמת צריך.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/focus.png" alt="" loading="lazy"><p>כדאי להתחיל בבונוס, ולהוסיף נעילה רק איפה שבאמת צריך.</p></div>
   </section>
 
   <section class="card">
@@ -158,10 +166,10 @@
       <li><b>"↩ ביטול הסימון":</b> סומן בלי שנעשה. הנקודות יורדות, וגם בונוס היום המלא (האישי והמשפחתי) אם כבר ניתן.</li>
     </ul>
     <p>אפשר לבטל רק סימונים של היום. אם שעת הנעילה עברה, המשימה תהיה נעולה אחרי הביטול, ואפשר לפתוח אותה.</p>
-    <p class="tip">💡 מבטלים בנחת: "נקודות מקבלים על מה שעשינו באמת. תעשה, ותסמן שוב." בלי עונש נוסף.</p>
+    <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt="" loading="lazy"><p>מבטלים בנחת: "נקודות מקבלים על מה שעשינו באמת. תעשה, ותסמן שוב." בלי עונש נוסף.</p></div>
   </section>
 
-  <h2 class="part" id="useful">דברים שימושיים</h2>
+  <h2 class="part" id="useful"><img src="../assets/taktuki/s/gift.png" alt="">דברים שימושיים</h2>
 
   <section class="card">
     <ul>
@@ -175,7 +183,7 @@
     </ul>
   </section>
 
-  <h2 class="part" id="help">אם משהו לא מסתדר</h2>
+  <h2 class="part" id="help"><img src="../assets/taktuki/s/oops.png" alt="">אם משהו לא מסתדר</h2>
 
   <section class="card">
     <ul>
@@ -187,12 +195,15 @@
     </ul>
   </section>
 
+  <div class="tk-say"><img src="../assets/taktuki/s/cheer.png" alt="" loading="lazy"><p>זהו, אתם מוכנים. תיק־תק, ויוצאים לדרך!</p></div>
+
   <div class="link-row">
     <a href="../setup/index.html">להגדרת המשפחה</a> ·
     <a href="../catalog/index.html">החנות והמשימות שלי</a> ·
     <a href="../admin/index.html">למסך הניהול</a> ·
     <a href="../index.html">למסך הילדים</a>
   </div>
+  <p class="tk-foot">עושים · מסמנים · חוגגים</p>
 </main>
 </body>
 </html>
