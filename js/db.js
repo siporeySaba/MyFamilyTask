@@ -2,6 +2,7 @@ import { db } from './firebaseInit.js';
 import { getShopItem } from './shopCatalog.js';
 import { applyFamilyCatalog } from './familyCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
+import { FAMILY_GOAL } from './familyGoal.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, addDoc, serverTimestamp, query, where, increment, runTransaction, onSnapshot, writeBatch, deleteField
@@ -481,6 +482,17 @@ export async function getRecentDays(familyId, kidId, n = 7) {
 export async function getFamilyPoints(familyId) {
   const family = await getFamilyMeta(familyId);
   return family?.familyPoints || 0;
+}
+
+// מימוש היעד המשפחתי: מורידים 120 מהמונה, והעודף נשאר לפרס הבא. מחזיר את המונה החדש.
+export async function redeemFamilyGoal(familyId) {
+  const famRef = doc(db, 'families', familyId);
+  return runTransaction(db, async tx => {
+    const points = Number((await tx.get(famRef)).data()?.familyPoints) || 0;
+    if (points < FAMILY_GOAL) throw new Error('not-enough');
+    tx.update(famRef, { familyPoints: points - FAMILY_GOAL });
+    return points - FAMILY_GOAL;
+  });
 }
 
 // בודק אם כל המשימות של הילד הושלמו היום; אם כן ועדיין לא ניתן בונוס - מעניק

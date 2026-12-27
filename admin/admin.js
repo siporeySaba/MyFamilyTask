@@ -1,5 +1,6 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDeviceNotice } from '../js/auth.js';
-import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf } from '../js/db.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal } from '../js/db.js';
+import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml } from '../js/plan.js';
 import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
@@ -77,6 +78,49 @@ async function render(user) {
 
 // ---------- מכשירי ילדים (חיבור בקוד, בלי חשבון Google) ----------
 const devExpired = d => !d.boundUid && (d.expiresAt?.toMillis?.() ?? 0) < Date.now();
+function goalCardHtml(family) {
+  const g = familyGoalState(family?.familyPoints);
+  return `
+    <div class="card">
+      <h2>🏡 היעד המשפחתי</h2>
+      <p style="color:var(--muted); margin-top:0;">כל ${FAMILY_GOAL} נקודות משפחתיות הן פרס לכל הבית. אתם קובעים מה הפרס.</p>
+      <label for="family-prize">מה הפרס?</label>
+      <input id="family-prize" type="text" maxlength="${PRIZE_MAX}" placeholder="למשל: ערב מדורה, ערב סרט, טאבון בחוץ, מסעדה" value="${esc(family?.familyPrize || '')}">
+      <p id="prize-msg" style="color:#c0392b; margin:4px 0 0;"></p>
+      <div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${FAMILY_GOAL}" aria-valuenow="${Math.min(g.total, FAMILY_GOAL)}"><span style="width:${g.percent}%"></span></div>
+      <p><strong>${g.ready
+        ? `🎉 הגעתם ליעד!${g.ready > 1 ? ` ${g.ready} פרסים מחכים.` : ''} נצברו ${g.total} נקודות`
+        : `${g.total} מתוך ${FAMILY_GOAL} · חסרות ${g.missing}`}</strong></p>
+      <button class="btn" id="goal-redeem" ${g.ready ? '' : 'disabled'}>מימוש ${FAMILY_GOAL} נקודות 🎉</button>
+      ${g.ready ? `<p style="color:var(--muted); margin-bottom:0;">אחרי המימוש יישארו ${g.total - FAMILY_GOAL} נקודות לפרס הבא.</p>` : ''}
+    </div>`;
+}
+
+function bindGoal(user) {
+  const input = document.getElementById('family-prize');
+  input.addEventListener('input', () => {
+    state.family = { ...state.family, familyPrize: input.value };
+    clearTimeout(debounceTimers.prize);
+    debounceTimers.prize = setTimeout(async () => {
+      const msg = document.getElementById('prize-msg');
+      try { await updateFamilyMeta(familyId, { familyPrize: input.value.trim() }); if (msg) msg.textContent = ''; }
+      catch (err) { console.error(err); if (msg) msg.textContent = 'הפרס לא נשמר. בדקו את האינטרנט ונסו שוב.'; }
+    }, 600);
+  });
+  const btn = document.getElementById('goal-redeem');
+  btn.addEventListener('click', async () => {
+    if (!confirm(`לממש את הפרס המשפחתי? יירדו ${FAMILY_GOAL} נקודות משפחתיות.`)) return;
+    btn.disabled = true;
+    try {
+      state.family = { ...state.family, familyPoints: await redeemFamilyGoal(familyId) };
+      draw(user);
+    } catch (err) {
+      btn.disabled = false;
+      alert(err.message === 'not-enough' ? 'אין מספיק נקודות משפחתיות.' : 'השמירה נכשלה: ' + err.message);
+    }
+  });
+}
+
 function devicesCardHtml(family) {
   const limit = deviceLimitOf(family);
   const rows = state.devices.map(d => {
@@ -158,7 +202,6 @@ async function refreshKid(kidId, withFamily = false) {
 function draw(user) {
   const scrollY = window.scrollY; // פעולה לא מקפיצה לראש העמוד
   const { family, kids } = state;
-  const familyPoints = family?.familyPoints || 0;
 
   const outOfStock = new Set(family?.outOfStock || []);
   const kidCards = kids.map(kid => kidCardHtml(kid, outOfStock));
@@ -173,11 +216,12 @@ function draw(user) {
     <p style="color:var(--muted)">
       ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
       · מחובר כ-${esc(user.email)}
-      · מונה משפחתי: <strong>${familyPoints}</strong>
       <button class="btn ghost" id="signout-btn" style="margin-right:10px;">התנתקות</button>
     </p>
 
     ${kidCards.join('')}
+
+    ${goalCardHtml(family)}
 
     ${stockHtml(outOfStock)}
 
@@ -257,6 +301,8 @@ function draw(user) {
   app.querySelectorAll('.kid-panel, .adm-timed').forEach(el => el.addEventListener('toggle', () => {
     if (el.open) openKids.add(el.dataset.id); else openKids.delete(el.dataset.id);
   }));
+
+  bindGoal(user);
 
   const blessingTa = document.getElementById('blessing-text');
   blessingTa.addEventListener('input', () => {

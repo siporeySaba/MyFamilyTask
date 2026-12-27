@@ -1,6 +1,7 @@
 import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
+import { FAMILY_GOAL, familyGoalState } from './familyGoal.js';
 import { planStatus } from './plan.js';
 import { mountMascot, unmountMascot, say, pickCheer, preloadMascot } from './mascot.js';
 
@@ -153,7 +154,7 @@ async function showKidSelect() {
       cached('family', 2 * 60 * 1000, () => getFamilyMeta(currentFamilyId)),
       cached('sipurei', 30 * 60 * 1000, () => getSipureiSabaConfig()),
     ]);
-    const familyPoints = family?.familyPoints || 0;
+    const goal = familyGoalState(family?.familyPoints);
     touchActivity(currentFamilyId, family);
     const expired = planStatus(family).state === 'expired';
     app.innerHTML = `
@@ -161,7 +162,14 @@ async function showKidSelect() {
       <header class="hello">
         <img class="app-logo" src="assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="240" height="84">
         <h1>שלום! מי זה? 👋</h1>
-        <div class="family-chip">🏡 <span class="num">${familyPoints}</span> נקודות משפחתיות</div>
+        <div class="family-goal ${goal.ready ? 'ready' : ''}">
+          <div>🏡 <span class="num">${goal.total}</span> נקודות משפחתיות</div>
+          <div class="goal-bar"><span style="width:${goal.percent}%"></span></div>
+          ${family?.familyPrize ? `<div class="goal-prize">🎁 הפרס: ${escapeHtml(family.familyPrize)}</div>` : ''}
+          <div class="goal-note">${goal.ready
+            ? `🎉 הגעתם ליעד! בקשו מאבא או אמא את הפרס${goal.extra ? ` · ועוד ${goal.extra} לפרס הבא` : ''}`
+            : `עוד ${goal.missing} נקודות מתוך ${FAMILY_GOAL} לפרס המשפחתי`}</div>
+        </div>
       </header>
       <div class="kid-grid">
         ${kids.map((kid, i) => `

@@ -110,6 +110,15 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 }
 .family-chip .num { font-size: 1.4rem; color: var(--primary-dark); font-weight: 800; }
 
+/* ---- היעד המשפחתי ---- */
+.family-goal { display: inline-block; width: min(420px, 100%); background: var(--card); padding: 12px 20px; border-radius: var(--radius); font-weight: 700; box-shadow: var(--shadow); }
+.family-goal .num { font-size: 1.4rem; color: var(--primary-dark); font-weight: 800; }
+.family-goal.ready { background: var(--accent-soft); }
+.goal-bar { height: 14px; margin: 8px 0; background: var(--line); border-radius: 999px; overflow: hidden; }
+.goal-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--primary)); border-radius: 999px; }
+.goal-prize { font-size: 1.05rem; }
+.goal-note { font-size: .92rem; color: var(--muted); font-weight: 500; }
+
 .kid-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

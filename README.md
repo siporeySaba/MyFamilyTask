@@ -43,7 +43,7 @@ deviceCodes/{XXXX-XXXX}            → { familyId, name, createdAt, expiresAt (2
 families/{familyId}/private/admin  → { adminPinHash, adminPinSalt }  (קוד הורים; מכשיר ילדים לא קורא)
 payments/{id}                      → { familyId, familyName, amount, method, note, months, at }  (יומן תשלומים, מנהל על בלבד)
 invites/{CODE}                      → { usedBy:null|uid, familyId?, usedAt?, note, createdAt }  (הרשמה בהזמנה בלבד; נוצר ב-/superadmin/)
-families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, ownerEmail?, lastActiveAt?, kidCount?, deviceCodes?:[code], deviceLimit? (ברירת מחדל 2, עד 5; מנהל על), blessingText, sipureiSabaLogoUrl, familyPoints, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
+families/{familyId}                → { name, ownerUid, createdAt, inviteCode, trialEndsAt?, paidUntil?, adminNote?, ownerEmail?, lastActiveAt?, kidCount?, deviceCodes?:[code], deviceLimit? (ברירת מחדל 2, עד 5; מנהל על), blessingText, sipureiSabaLogoUrl, familyPoints, familyPrize?, outOfStock:[itemId], shopItems?:[{id,name,emoji,cost}], customTasks?:[{id,name,emoji}] }
 families/{familyId}/kids/{kidId}   → { name, photoUrl, selectedTasks:[{taskId,points,deadline?,earlyBy?,earlyBonus?}], shopOrders, dailyBonus, points:{lifetime,redeemable,daily,dailyDate} }
 families/{familyId}/kids/{kidId}/days/{YYYY-MM-DD} → { completed:{taskId:true}, early:{taskId:points}, unlocked:{taskId:'open'|'HH:MM'}, homeworkText, bonusAwarded }
 ```
@@ -165,7 +165,9 @@ assets/icons/         אייקוני PWA
    למונה המשפחתי המשותף, כדי לעודד את הילדים לתמוך אחד בשני. אם משימה
    מבוטלת אחרי שהבונוס כבר ניתן (וכך היום כבר לא "מלא") - הבונוס מתבטל אוטומטית
    גם אצל הילד וגם במונה המשפחתי, כך שהמספרים תמיד נשארים עקביים.
-   מוצג בראש מסך בחירת הילד, ובאופן קריאה-בלבד גם ב-admin.
+   מוצג בראש מסך בחירת הילד וב-admin.
+5. **היעד המשפחתי** (`js/familyGoal.js`) — כל 120 נקודות משפחתיות הן פרס לכל הבית.
+   ההורה כותב את הפרס (`familyPrize`) ולוחץ "מימוש" ב-admin: יורדות 120, והעודף נשאר לפרס הבא.
 
 ## פינת "סיפורי סבא"
 בתחתית מסך בחירת הילד: **לוגו גדול למעלה, כיתוב מתחתיו**, ובנוסף שורת "הודעה
