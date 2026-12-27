@@ -106,6 +106,7 @@ function showDeviceCode(reason = '') {
       <button class="btn" id="dev-go" style="margin-top:8px;">חיבור</button>
       <p id="dev-msg" style="color:#c0392b; min-height:1.3em; margin:6px 0;"></p>
       <a class="btn ghost" href="admin/index.html">כניסת הורים (עם Google)</a>
+      <p><a href="welcome/index.html">מה זה תקתוקי? ←</a></p>
     </div>`;
   const input = document.getElementById('dev-code'), go = document.getElementById('dev-go'), msg = document.getElementById('dev-msg');
   input.addEventListener('input', () => {
