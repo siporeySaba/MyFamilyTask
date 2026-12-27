@@ -333,11 +333,11 @@ document.addEventListener('fullscreenchange',function(){if(!document.fullscreenE
 <section id="video" style="padding-bottom:10px;">
   <div class="wrap">
     <h2 class="reveal">תקתוקי ברגע וחצי</h2>
-    <p class="sub reveal">הילדים עושים, ואתם נושמים.</p>
+    <p class="sub reveal">הילדים עושים, ואתם נהנים.</p>
     <div class="vid reveal">
-      <video id="teaser" muted playsinline loop preload="none" poster="../assets/video/poster-16x9.jpg" aria-label="סרטון תדמית של תקתוקי">
-        <source src="../assets/video/taktuki-teaser-9x16.mp4" media="(max-width: 700px)" type="video/mp4">
-        <source src="../assets/video/taktuki-teaser-16x9.mp4" type="video/mp4">
+      <video id="teaser" muted playsinline loop preload="none" poster="../assets/video/poster-16x9.jpg?v=4" aria-label="סרטון תדמית של תקתוקי">
+        <source src="../assets/video/taktuki-teaser-9x16.mp4?v=4" media="(max-width: 700px)" type="video/mp4">
+        <source src="../assets/video/taktuki-teaser-16x9.mp4?v=4" type="video/mp4">
       </video>
       <button class="snd" id="sndBtn" type="button">▶ הפעלה עם סאונד</button>
     </div>
@@ -345,7 +345,7 @@ document.addEventListener('fullscreenchange',function(){if(!document.fullscreenE
 </section>
 <script>
 (function(){var v=document.getElementById('teaser'),b=document.getElementById('sndBtn');if(!v)return;
-if(window.matchMedia('(max-width:700px)').matches)v.poster='../assets/video/poster-9x16.jpg';
+if(window.matchMedia('(max-width:700px)').matches)v.poster='../assets/video/poster-9x16.jpg?v=4';
 var auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 if('IntersectionObserver' in window&&auto){new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){v.preload='auto';v.play().catch(function(){});}else v.pause();});},{threshold:.4}).observe(v);}
 b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;v.play();b.textContent='🔇 השתקה';}else{v.muted=true;b.textContent='▶ הפעלה עם סאונד';}});
