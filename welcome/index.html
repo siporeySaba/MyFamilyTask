@@ -245,6 +245,12 @@
     .device { transform: none; }
   }
 
+  /* תקתוקי לאורך הדף: בועת דיבור, ותנוחה בכל צעד */
+  .say { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 0 auto 22px; }
+  .say img { width: clamp(84px, 14vw, 128px); height: auto; flex: none; filter: drop-shadow(0 8px 10px rgba(90,50,20,.24)); animation: mbob 3.2s ease-in-out infinite alternate; }
+  .say p { margin: 0 0 30px; background: #fff; color: var(--text); font-weight: 800; padding: 10px 18px; border-radius: 18px; border-bottom-right-radius: 4px; box-shadow: var(--shadow); max-width: 320px; }
+  .tstep .pose { float: left; width: clamp(78px, 13vw, 108px); height: auto; margin: -4px 10px 0 0; filter: drop-shadow(0 6px 8px rgba(90,50,20,.22)); }
+
   .vid{max-width:880px;margin:0 auto;position:relative;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.22);background:#000;aspect-ratio:16/9}
   .vid video{width:100%;height:100%;display:block;object-fit:cover}
   .vid .snd{position:absolute;bottom:12px;inset-inline-start:12px;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;background:rgba(255,255,255,.92);color:#222;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
@@ -274,7 +280,6 @@
   <div class="wrap">
     <div class="hero-grid">
       <div>
-        <span class="badge">גרסת הרצה</span>
         <h1><span class="w" style="--i:0">הילדים</span> <span class="w" style="--i:1">עושים</span> <span class="w" style="--i:2">משימות.</span><br><em class="w" style="--i:4">הבית נרגע.</em></h1>
         <p class="lead">הילדים מסמנים משימות בטאבלט, צוברים נקודות וקונים הפתעות. ההורים מנהלים הכול מהטלפון, בלי ויכוחים ובלי לרדוף.</p>
         <div class="cta">
@@ -334,6 +339,7 @@ document.addEventListener('fullscreenchange',function(){if(!document.fullscreenE
   <div class="wrap">
     <h2 class="reveal">תקתוקי ברגע וחצי</h2>
     <p class="sub reveal">הילדים עושים, ואתם נהנים.</p>
+    <div class="say reveal"><img src="../assets/taktuki/s/run.png" alt="" width="128" height="128" loading="lazy"><p>רגע לפני שרצים, בואו תראו!</p></div>
     <div class="vid reveal">
       <video id="teaser" muted playsinline loop preload="none" poster="../assets/video/poster-16x9.jpg?v=4" aria-label="סרטון תדמית של תקתוקי">
         <source src="../assets/video/taktuki-teaser-9x16.mp4?v=4" media="(max-width: 700px)" type="video/mp4">
@@ -359,9 +365,9 @@ b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;
     <p class="sub reveal">שלושה צעדים, ובערב אחד זה רץ.</p>
     <div class="timeline" id="timeline">
       <div class="line" id="tline"></div>
-      <div class="tstep reveal"><div class="num">1</div><h3>מגדירים פעם אחת <span class="mini">🛠️</span></h3><p>נכנסים עם חשבון Google, מוסיפים ילדים ובוחרים להם משימות ונקודות.</p></div>
-      <div class="tstep reveal"><div class="num">2</div><h3>הילדים מסמנים <span class="mini">👆</span></h3><p>כל ילד נכנס לאריחים שלו בטאבלט, מסמן מה שעשה ורואה כמה נקודות צבר.</p></div>
-      <div class="tstep reveal"><div class="num">3</div><h3>קונים הפתעה <span class="mini">🎁</span></h3><p>הנקודות הופכות להפתעות מחנות שההורים הגדירו. את המימוש עושים ההורים.</p></div>
+      <div class="tstep reveal"><div class="num">1</div><img class="pose" src="../assets/taktuki/s/focus.png" alt="" width="108" height="108" loading="lazy"><h3>מגדירים פעם אחת</h3><p>נכנסים עם חשבון Google, מוסיפים ילדים ובוחרים להם משימות ונקודות.</p></div>
+      <div class="tstep reveal"><div class="num">2</div><img class="pose" src="../assets/taktuki/s/cheer.png" alt="" width="108" height="108" loading="lazy"><h3>הילדים מסמנים</h3><p>כל ילד נכנס לאריחים שלו בטאבלט, מסמן מה שעשה ורואה כמה נקודות צבר.</p></div>
+      <div class="tstep reveal"><div class="num">3</div><img class="pose" src="../assets/taktuki/s/gift.png" alt="" width="108" height="108" loading="lazy"><h3>קונים הפתעה</h3><p>הנקודות הופכות להפתעות מחנות שההורים הגדירו. את המימוש עושים ההורים.</p></div>
     </div>
   </div>
 </section>
@@ -393,6 +399,7 @@ b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;
   <div class="wrap">
     <h2 class="reveal">הדגמה חיה</h2>
     <p class="sub reveal">הטאבלט של הילדים ומסך ההורים, זה לצד זה. אפשר ללחוץ ולנסות. הנתונים בהדגמה בדויים.</p>
+    <div class="say reveal"><img src="../assets/taktuki/s/message.png" alt="" width="128" height="128" loading="lazy"><p>עכשיו תורכם. סמנו משימה!</p></div>
     <div class="demo reveal"><iframe src="demo.html" title="הדגמה של המערכת" loading="lazy"></iframe></div>
     <div class="demo-m reveal"><i>📱🔄</i><p>ההדגמה נראית הכי טוב כשהטלפון מסובב לרוחב.</p><button class="btn" id="demoBtn" type="button">▶ פתחו את ההדגמה</button></div>
   </div>
@@ -401,6 +408,7 @@ b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;
 <!-- ===== אמון ===== -->
 <section style="padding-top:10px;">
   <div class="wrap">
+    <div class="say reveal"><img src="../assets/taktuki/s/stop.png" alt="" width="128" height="128" loading="lazy"><p>עצור! מה שבבית נשאר בבית.</p></div>
     <h2 class="reveal">בטוח ופשוט</h2>
     <p class="sub reveal">פרטיות קודם. הבית שלכם נשאר שלכם.</p>
     <div class="trust">
@@ -421,7 +429,7 @@ b.addEventListener('click',function(){if(v.muted){v.muted=false;v.currentTime=0;
     <a class="btn" id="finalBtn" href="../admin/index.html">כניסת משפחות</a>
     <p style="margin:16px 0 0; font-size:.95rem;"><a class="link" href="../about/index.html">איך משתמשים? הסבר קצר ←</a></p>
   </div>
-  <footer>© תקתוקי · גרסת הרצה</footer>
+  <footer>© תקתוקי</footer>
 </div>
 
 <div class="sticky-cta" id="sticky"><a class="btn" href="../admin/index.html">כניסת משפחות</a></div>
