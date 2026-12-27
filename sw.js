@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v27';
+const CACHE_NAME = 'kids-tasks-v28';
 const APP_SHELL = [
   './',
   './index.html',
@@ -20,8 +20,12 @@ const APP_SHELL = [
   './about/index.html',
 ];
 
+// אירוחים כמו Cloudflare Pages מפנים מ-x.html אל x. דפדפן לא מקבל מה-SW תשובה שעברה הפניה
+// לניווט, ולכן שומרים במטמון עותק "נקי" שלה.
+const clean = (r) => (r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.all(APP_SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => r.ok && cache.put(u, r))))).catch(() => {}));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.all(APP_SHELL.map((u) => fetch(new Request(u, { cache: 'reload' })).then((r) => r.ok && cache.put(u, clean(r)))))).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -42,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     fetch(req, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) {
-          const copy = response.clone();
+          const copy = clean(response.clone());
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
         return response;
