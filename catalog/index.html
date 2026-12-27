@@ -15,6 +15,14 @@
   .cat-row .c-name { flex: 1; }
   .cat-row .c-cost { width: 90px; flex: none; }
   .cat-row .c-del { flex: none; padding: 8px 12px; }
+  .cat-unit { flex: none; color: var(--muted); font-size: .9rem; }
+  /* בטלפון: השם מקבל את כל השורה, המחיר והמחיקה יורדים מתחתיו */
+  @media (max-width: 560px) {
+    #shop-rows .cat-row { flex-wrap: wrap; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    #shop-rows .c-name { flex: 1 1 calc(100% - 72px); }
+    #shop-rows .c-cost { margin-inline-start: 72px; }
+    #shop-rows .c-del { margin-inline-start: auto; }
+  }
   .cat-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
   .cat-note { color: var(--muted); font-size: .92rem; margin: 4px 0 8px; }
 </style>

@@ -42,7 +42,7 @@ function shopRow(it, i) {
   return `<div class="cat-row" data-i="${i}">
     <input class="c-emoji" data-f="emoji" value="${attr(it.emoji)}" maxlength="${LIMITS.emoji}" aria-label="אימוג'י">
     <input class="c-name" data-f="name" value="${attr(it.name)}" maxlength="${LIMITS.name}" placeholder="שם הפריט" aria-label="שם">
-    <input class="c-cost" data-f="cost" type="number" min="1" max="${LIMITS.maxCost}" inputmode="numeric" value="${attr(it.cost)}" aria-label="מחיר בנקודות">
+    <input class="c-cost" data-f="cost" type="number" min="1" max="${LIMITS.maxCost}" inputmode="numeric" value="${attr(it.cost)}" aria-label="מחיר בנקודות"><span class="cat-unit">נק׳</span>
     <button class="btn ghost c-del" data-del-shop="${i}" aria-label="מחיקה">🗑️</button>
   </div>`;
 }
