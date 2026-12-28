@@ -44,7 +44,7 @@ export function tipCardHtml(meta) {
   return `
     <div class="card" id="tip-card" style="border:2px solid var(--primary-soft);">
       <h2 style="margin-top:0;">💡 טיפ היום</h2>
-      <p style="line-height:1.55;">${text}</p>
+      <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>${text}</p></div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         ${action}
         <button class="btn ghost" type="button" id="tip-ok">הבנתי</button>
