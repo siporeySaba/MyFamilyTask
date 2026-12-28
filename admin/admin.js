@@ -1,7 +1,8 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDeviceNotice } from '../js/auth.js';
-import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal } from '../js/db.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal, ensureRefCode } from '../js/db.js';
+import { referralCardHtml, shareText } from '../js/referral.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
-import { planBannerHtml } from '../js/plan.js';
+import { planBannerHtml, showPlanPopup } from '../js/plan.js';
 import { heroHtml, footHtml, sayHtml, tkToast } from '../js/brand.js';
 import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
@@ -74,7 +75,9 @@ async function render(user) {
   const devices = await listDeviceCodes(familyId).catch(() => []);
   state = { family, kids, days: Object.fromEntries(kids.map((k, i) => [k.id, dayList[i]])), weeks: {}, devices, newCode: null };
   touchActivity(familyId, family, user.email);
+  if (family && !family.refCode) family.refCode = await ensureRefCode(familyId).catch(() => undefined);
   draw(user);
+  showPlanPopup(family);
 }
 
 // ---------- מכשירי ילדים (חיבור בקוד, בלי חשבון Google) ----------
@@ -204,7 +207,11 @@ async function refreshKid(kidId, withFamily = false) {
 }
 
 function draw(user) {
-  const scrollY = window.scrollY; // פעולה לא מקפיצה לראש העמוד
+  const scrollY = window.scrollY;
+  queueMicrotask(() => document.getElementById('ref-copy')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareText(state.family.refCode)); tkToast('הועתק! אפשר להדביק בסטטוס'); }
+    catch { prompt('העתיקו את הטקסט:', shareText(state.family.refCode)); }
+  })); // פעולה לא מקפיצה לראש העמוד
   const { family, kids } = state;
 
   const outOfStock = new Set(family?.outOfStock || []);
@@ -233,6 +240,8 @@ function draw(user) {
     </div>
 
     ${devicesCardHtml(family)}
+
+    ${referralCardHtml(family?.refCode)}
 
     ${changePinCardHtml()}
 

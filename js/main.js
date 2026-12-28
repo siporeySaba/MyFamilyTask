@@ -159,7 +159,7 @@ async function showKidSelect() {
     touchActivity(currentFamilyId, family);
     const expired = planStatus(family).state === 'expired';
     app.innerHTML = `
-      ${expired ? `<div class="plan-banner expired">⏰ אי אפשר לסמן משימות כרגע. אפשר לבקש מאבא או אמא לבדוק את ההרשמה.</div>` : ''}
+      ${expired ? `<div class="plan-banner expired">⏰ המנוי הסתיים, ולכן אי אפשר לסמן משימות. אפשר לבקש מההורים לבדוק.</div>` : ''}
       <header class="hello">
         <img class="app-logo" src="assets/taktuki/brand/logo-light.png" alt="תקתוקי" width="240" height="84">
         <h1>שלום! מי זה? 👋</h1>
@@ -367,7 +367,12 @@ async function showTasks(kidId) {
       tile.classList.toggle('done', before);
       updateProgress();
       if (err.message === 'locked') say('stop', LOCKED_MSG, 3800);
-      else say('oops', 'אופס, לא נשמר. בדקו את האינטרנט 🙏', 3600);
+      else {
+        // שרת שדוחה כתיבה אחרי סוף המנוי נראה כמו תקלה; בודקים כדי לומר את הסיבה האמיתית
+        const meta = err.code === 'permission-denied' ? await getFamilyMeta(currentFamilyId).catch(() => null) : null;
+        if (meta && planStatus(meta).state === 'expired') say('oops', 'המנוי הסתיים, ולכן אני לא יכול לשמור. ספרו להורים 🙏', 4500);
+        else say('oops', 'אופס, לא נשמר. בדקו את האינטרנט 🙏', 3600);
+      }
     } finally {
       paintTimers();
       tile.disabled = false;

@@ -25,10 +25,26 @@ export async function getFamilyMeta(familyId) {
 export const TRIAL_DAYS = 5;
 export const normalizeInvite = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
 
+// קוד חבר (TK-XXXXXX): קבוע לכל משפחה, פותח הרשמה למשפחות נוספות ורושם מי הביא אותן
+export const isRefCode = code => normalizeInvite(code).startsWith('TK-');
+// הקוד הפתוח מדף הנחיתה: הרשמה לניסיון בלי הזמנה (אינו קוד של משפחה)
+export const OPEN_CODE = 'TK-START';
+
+export async function ensureRefCode(familyId) {
+  const code = 'TK-' + newDeviceCode().replace('-', '').slice(0, 6);
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'refCodes', code), { familyId, createdAt: serverTimestamp() });
+  batch.update(doc(db, 'families', familyId), { refCode: code });
+  await batch.commit();
+  return code;
+}
+
 // בדיקת קוד הזמנה לפני יצירת משפחה: 'ok' | 'used' | 'missing'
 export async function checkInvite(code) {
   code = normalizeInvite(code);
   if (!/^[A-Z0-9-]{8,40}$/.test(code)) return 'missing';
+  if (code === OPEN_CODE) return 'ok';
+  if (isRefCode(code)) return (await getDoc(doc(db, 'refCodes', code))).exists() ? 'ok' : 'missing';
   const snap = await getDoc(doc(db, 'invites', code));
   if (!snap.exists()) return 'missing';
   return snap.data().usedBy ? 'used' : 'ok';
@@ -40,8 +56,8 @@ export async function createFamily(uid, name, inviteCode, email) {
   const ref = doc(collection(db, 'families'));
   const batch = writeBatch(db);
   // ניסיון קצר מרגע ההרשמה (הכללים מאמתים שהתאריך הוא בערך 5 ימים קדימה). מנהל העל מאריך ל-14/30 יום אחרי שמסדרים תשלום.
-  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), inviteCode: code, trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5), ...(email ? { ownerEmail: email } : {}) });
-  batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
+  batch.set(ref, { name, ownerUid: uid, createdAt: serverTimestamp(), ...(isRefCode(code) ? { referredBy: code } : { inviteCode: code }), trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 864e5), ...(email ? { ownerEmail: email } : {}) });
+  if (!isRefCode(code)) batch.update(doc(db, 'invites', code), { usedBy: uid, familyId: ref.id, usedAt: serverTimestamp() });
   await batch.commit();
   return ref.id;
 }
@@ -75,8 +91,16 @@ export async function deleteMyFamily(familyId, uid) {
     }
     await deleteDoc(doc(db, 'families', familyId, 'private', 'admin'));
   } catch { /* לא חוסם את המחיקה */ }
+  await deleteRefCode(familyId);
   await deleteDoc(doc(db, 'families', familyId));
   await deleteDoc(doc(db, 'users', uid));
+}
+
+async function deleteRefCode(familyId) {
+  try {
+    const code = (await getDoc(doc(db, 'families', familyId))).data()?.refCode;
+    if (code) await deleteDoc(doc(db, 'refCodes', code));
+  } catch { /* לא חוסם את המחיקה */ }
 }
 
 // ---------- ניהול משפחות ומנויים (מנהל על) ----------
@@ -94,6 +118,7 @@ export async function adminDeleteFamily(familyId, ownerUid) {
     await deleteDoc(doc(db, 'deviceCodes', dv.code));
   }
   await deleteDoc(doc(db, 'families', familyId, 'private', 'admin'));
+  await deleteRefCode(familyId);
   await deleteDoc(doc(db, 'families', familyId));
   if (ownerUid) await deleteDoc(doc(db, 'users', ownerUid));
 }

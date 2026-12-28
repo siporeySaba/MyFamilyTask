@@ -1,5 +1,6 @@
 import { onAuthChange, signInWithGoogle, signOutUser } from '../js/auth.js';
-import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments, removeField, deleteParentPinDoc, deviceLimitOf, adminDeleteFamily, deletePayment } from '../js/db.js';
+import { getSipureiSabaConfig, setSipureiSabaConfig, createInvite, listInvites, deleteInvite, listFamilies, setFamilyPlan, addPayment, listPayments, removeField, deleteParentPinDoc, deviceLimitOf, adminDeleteFamily, deletePayment, OPEN_CODE } from '../js/db.js';
+import { REF_PER_MONTH } from '../js/referral.js';
 import { planStatus, toMs } from '../js/plan.js';
 import { requireSuperPin } from '../js/adminPin.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
@@ -197,7 +198,17 @@ async function renderAdmin(user) {
   };
   const btn = (act, id, text, cls = '') => `<button class="sa-btn ${cls}" data-act="${act}" data-id="${esc(id)}">${text}</button>`;
 
+  // חבר מביא חבר: נספרות רק משפחות שנרשמו עם הקוד ויש להן תשלום ביומן
+  function refStats(f) {
+    const brought = f.refCode ? fams.filter(x => x.referredBy === f.refCode && x.id !== f.id) : [];
+    const paying = brought.filter(x => payments.some(p => p.familyId === x.id && p.amount > 0)).length;
+    const due = Math.max(0, Math.floor(paying / REF_PER_MONTH) - (f.refMonthsGiven || 0));
+    return { brought: brought.length, paying, due };
+  }
+
   function familyRow(f) {
+    const ref = refStats(f);
+    const by = f.referredBy ? fams.find(x => x.refCode === f.referredBy) : null;
     const mine = payments.filter(p => p.familyId === f.id);
     const paidTotal = mine.reduce((s, p) => s + (p.amount || 0), 0);
     const inv = inviteNotes[f.inviteCode];
@@ -214,10 +225,11 @@ async function renderAdmin(user) {
             <span>📅 ${st === 'paid' ? 'שולם עד' : st === 'trial' ? 'ניסיון עד' : st === 'expired' ? 'הסתיים ב' : 'מנוי'}: <b>${ends}</b></span>
             <span>👶 <b>${f.kidCount ?? '-'}</b> ילדים</span>
             <span>🕒 שימוש אחרון: <b>${agoText(f.lastActiveAt)}</b></span>
+            ${ref.due && !arch ? `<span>🎁 <b>מגיע חודש חינם</b></span>` : ''}
           </div>
         </summary>
         <div class="sa-body">
-          <div class="sa-info">נרשמה ${fmt(f.created)}${inv ? ` · 🔑 הוזמנה: ${esc(inv)}` : ''}${f.adminNote ? ` · 📝 ${esc(f.adminNote)}` : ''}${f.paidUntil ? ` · שולם עד ${fmt(toMs(f.paidUntil))}` : ''}</div>
+          <div class="sa-info">נרשמה ${fmt(f.created)}${inv ? ` · 🔑 הוזמנה: ${esc(inv)}` : ''}${f.adminNote ? ` · 📝 ${esc(f.adminNote)}` : ''}${f.referredBy ? ` · 🤝 הגיעה דרך: ${esc(f.referredBy === OPEN_CODE ? 'דף הנחיתה' : by?.name || f.referredBy)}` : ''}${ref.brought ? ` · 👥 הביאה ${ref.brought}, משלמות ${ref.paying}, חודשי מתנה שניתנו ${f.refMonthsGiven || 0}` : ''}${f.paidUntil ? ` · שולם עד ${fmt(toMs(f.paidUntil))}` : ''}</div>
           ${mine.length ? `<details class="sa-pay"><summary>💰 ${mine.length} תשלומים · סה"כ ${paidTotal} ₪</summary>${mine.map(p => `<div>${fmt(toMs(p.at))} · ${p.amount} ₪ · ${esc(p.method)} · ${p.months} חודשים${p.note ? ' · ' + esc(p.note) : ''}</div>`).join('')}</details>` : ''}
           ${arch ? `<div class="sa-group"><div class="sa-gt">🗄️ ארכיון${f.archivedAt ? ' מ-' + fmt(toMs(f.archivedAt)) : ''}: המשפחה לא יכולה לשמור שינויים, הנתונים נשמרים.</div><div class="sa-row">${btn('restore', id, '↩️ שחזור מהארכיון', 'ok')}</div></div>
           <div class="sa-group sa-danger"><div class="sa-row">${btn('delFamily', id, '🗑️ מחיקה סופית של כל הנתונים', 'bad')}</div></div>` : `
@@ -228,6 +240,7 @@ async function renderAdmin(user) {
           </div></div>
           <div class="sa-group"><div class="sa-gt">💳 תשלום</div><div class="sa-row">
             ${btn('paid1', id, 'שילמה: חודש', 'ok')} ${btn('paid12', id, 'שילמה: שנה', 'ok')}
+            ${ref.due && st !== 'legacy' ? btn('refMonth', id, '🎁 חודש חינם (חבר מביא חבר)', 'ok') : ''}
           </div></div>
           <div class="sa-group"><div class="sa-gt">✏️ פרטים</div><div class="sa-row">
             ${btn('email', id, '✉️ מייל')} ${btn('note', id, '📝 הערה')}
@@ -288,6 +301,7 @@ async function renderAdmin(user) {
         patch = { paidUntil: newPaid, ...(legacy ? { trialEndsAt: new Date(now - DAY) } : {}) }; // משפחה ותיקה עוברת למנוי: הניסיון נחסב שנגמר
         pay = { familyId: f.id, familyName: f.name, amount: Number(amount) || 0, method, note, months };
       } else if (act === 'free') { if (!confirm('להעביר למשפחה הזאת מצב חינמי ללא הגבלה?')) return; patch = { trialEndsAt: removeField(), paidUntil: removeField() }; }
+      else if (act === 'refMonth') { if (!confirm(`לתת ל"${f.name}" חודש חינם על חברים שהביאה?`)) return; patch = { paidUntil: new Date(Math.max(now, toMs(f.paidUntil) || 0, toMs(f.trialEndsAt) || 0) + 30 * DAY), refMonthsGiven: (f.refMonthsGiven || 0) + 1 }; }
       else if (act === 'archive') { if (!confirm(`להעביר את "${f.name}" לארכיון? היא תושעה (קריאה בלבד) ותרד מהרשימה. הנתונים והתשלומים נשמרים, ואפשר לשחזר.`)) return; patch = { archivedAt: new Date(), trialEndsAt: new Date(now - 1000), paidUntil: new Date(now - 1000) }; }
       else if (act === 'restore') { const d = prompt('שחזור מהארכיון. כמה ימי ניסיון לתת? (0 = נשארת מושעית)', '5'); if (d === null) return; const n = Math.max(0, Math.min(60, Math.floor(Number(d)) || 0)); patch = { archivedAt: removeField(), ...(n ? { trialEndsAt: new Date(now + n * DAY) } : {}) }; }
       else if (act === 'delFamily') {

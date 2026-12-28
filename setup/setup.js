@@ -65,8 +65,8 @@ function render() {
     <div class="card">
       <div class="field">
         <label>🔑 קוד הזמנה</label>
-        <input id="invite-code" type="text" dir="ltr" placeholder="XXXX-XXXX-XXXX" autocomplete="off" value="${escapeAttr(inviteCode)}">
-        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">ההרשמה כרגע בהזמנה בלבד. הקוד נשלח אליך אישית. אין קוד? אפשר לבקש ממי ששלח לך את הקישור.</p>
+        <input id="invite-code" type="text" dir="ltr" placeholder="קוד הזמנה או קוד חבר" autocomplete="off" value="${escapeAttr(inviteCode)}">
+        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">חבר המליץ? מזינים את הקוד שלו (TK-...). אין קוד? כתבו TK-START ומתחילים ניסיון חינם.</p>
       </div>
       <div class="field">
         <label>🔒 קוד הורים (4 ספרות)</label>
