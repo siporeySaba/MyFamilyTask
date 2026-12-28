@@ -3,6 +3,7 @@ import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, rede
 import { referralCardHtml, shareText } from '../js/referral.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml, showPlanPopup } from '../js/plan.js';
+import { tipCardHtml, bindTipCard } from '../js/tips.js';
 import { heroHtml, footHtml, sayHtml, tkToast } from '../js/brand.js';
 import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminPin.js';
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
@@ -208,6 +209,7 @@ async function refreshKid(kidId, withFamily = false) {
 
 function draw(user) {
   const scrollY = window.scrollY;
+  queueMicrotask(() => bindTipCard(family));
   queueMicrotask(() => document.getElementById('ref-copy')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(shareText(state.family.refCode)); tkToast('הועתק! אפשר להדביק בסטטוס'); }
     catch { prompt('העתיקו את הטקסט:', shareText(state.family.refCode)); }
@@ -221,6 +223,7 @@ function draw(user) {
     ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: esc(family?.name || 'המשפחה שלנו'), sub: 'כיף שבאתם. כאן מנהלים את היום של הילדים.' })}
     <p style="margin:0 0 8px"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
     ${planBannerHtml(family)}
+    ${tipCardHtml(family)}
     <p style="color:var(--muted)">
       ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
       · מחובר כ-${esc(user.email)}
