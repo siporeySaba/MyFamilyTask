@@ -47,7 +47,7 @@ export function tipCardHtml(meta) {
       <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>${text}</p></div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         ${action}
-        <button class="btn ghost" type="button" id="tip-ok">הבנתי</button>
+        <button class="btn ghost" type="button" id="tip-ok" style="padding:6px 16px; min-height:0; font-size:.9rem; border:2px solid var(--primary); border-radius:999px; text-decoration:none; margin-inline-start:auto;">הבנתי</button>
       </div>
     </div>`;
 }
