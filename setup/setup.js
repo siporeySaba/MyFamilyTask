@@ -14,6 +14,12 @@ let state = { name: '', kids: [] };
 let removedKidIds = [];
 // קוד הזמנה: אפשר להגיע עם קישור ‎?code=XXXX-XXXX-XXXX‎ והשדה יתמלא לבד
 let inviteCode = new URLSearchParams(location.search).get('code') || '';
+// כפתורי ניווט מוסברים, כמו במסך הניהול. לפני שהמשפחה נשמרה מוצג רק מה שנפתח בלשונית חדשה.
+const NAV_LINKS = [
+  { href: '../admin/index.html', icon: '⚙️', title: 'מסך הניהול', text: 'סימוני המשימות, הנקודות, מימוש פרסים וחיבור הטאבלט של הילדים.' },
+  { href: '../catalog/index.html', icon: '🛍️', title: 'חנות הפרסים ומשימות משלי', text: 'עריכת הפרסים ומחיריהם, והוספת משימות משלכם.' },
+  { href: '../about/index.html', icon: 'ℹ️', title: 'איך משתמשים', text: 'מדריך קצר לצעדים הראשונים.', blank: true },
+];
 const openKids = new WeakSet(); // אילו חלוניות ילדים פתוחות, נשמר בין רינדורים
 
 onAuthChange(async (user) => {
@@ -89,8 +95,16 @@ function render() {
       <button class="btn secondary" id="add-kid-btn">+ הוספת ילד/ה</button>
     </div>
 
-    <button class="btn" id="save-btn">שמירה והמשך ←</button>
-    <div class="link-row"><a href="../catalog/index.html">🛍️ החנות והמשימות שלי</a> · <a href="../about/index.html" target="_blank">ℹ️ איך משתמשים</a></div>
+    <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>לא חייבים להגדיר הכול עכשיו. אפשר לשנות ולהוסיף הכול גם בהמשך, דרך מסך הניהול.</p></div>
+    <button class="btn" id="save-btn" style="display:block; width:100%;">שמירה והמשך ←</button>
+    <nav class="nav-cards" aria-label="עוד מסכים">
+      ${(familyId ? NAV_LINKS : NAV_LINKS.filter(l => l.blank)).map(l => `
+      <a class="nav-card" href="${l.href}"${l.blank ? ' target="_blank"' : ''}>
+        <span class="nav-ico" aria-hidden="true">${l.icon}</span>
+        <span class="nav-txt"><strong>${l.title}</strong><span>${l.text}</span></span>
+        <span class="nav-go" aria-hidden="true">←</span>
+      </a>`).join('')}
+    </nav>
     ${footHtml()}
   `;
 
