@@ -51,7 +51,7 @@ function showSignIn() {
     <div style="text-align:center; max-width:560px; margin:24px auto; padding:0 16px;">
       ${heroHtml({ mascot: 'wave', badge: 'הגדרת המשפחה', title: 'ברוכים הבאים', sub: 'כדי להתחיל, מתחברים עם חשבון Google.' })}
       <button class="btn" id="google-signin">התחברות עם Google</button>
-      <p><a href="../about/index.html">ℹ️ פעם ראשונה? איך מתחילים</a></p>
+      <p><a href="../about/index.html?start">ℹ️ פעם ראשונה? איך מתחילים</a></p>
     </div>
   `;
   document.getElementById('google-signin').addEventListener('click', async () => {
@@ -99,7 +99,7 @@ function render() {
     <button class="btn" id="save-btn" style="display:block; width:100%;">שמירה והמשך ←</button>
     <nav class="nav-cards" aria-label="עוד מסכים">
       ${(familyId ? NAV_LINKS : NAV_LINKS.filter(l => l.blank)).map(l => `
-      <a class="nav-card" href="${l.href}"${l.blank ? ' target="_blank"' : ''}>
+      <a class="nav-card" href="${l.href}${!familyId && l.blank ? '?start' : ''}"${l.blank ? ' target="_blank"' : ''}>
         <span class="nav-ico" aria-hidden="true">${l.icon}</span>
         <span class="nav-txt"><strong>${l.title}</strong><span>${l.text}</span></span>
         <span class="nav-go" aria-hidden="true">←</span>

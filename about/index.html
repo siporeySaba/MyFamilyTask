@@ -207,5 +207,15 @@
   </div>
   <p class="tk-foot">עושים · מסמנים · חוגגים</p>
 </main>
+<script>
+// ?start: מתוך ההרשמה מוצג רק מה שצריך כדי להתחיל (הקמת משפחה וילדים); את השאר לומדים אחר כך
+if (new URLSearchParams(location.search).has('start')) {
+  const main = document.querySelector('.about');
+  main.querySelector('.toc').remove();
+  const last = main.querySelectorAll(':scope > section')[1];
+  while (last.nextSibling) last.nextSibling.remove();
+  last.insertAdjacentHTML('afterend', '<p style="text-align:center; font-weight:700;">זהו. שומרים ומתחילים לשחק, ואת השאר מגלים תוך כדי.</p><div class="link-row"><a href="index.html">להסבר המלא</a></div>');
+}
+</script>
 </body>
 </html>
