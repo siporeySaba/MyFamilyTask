@@ -91,12 +91,13 @@ function render() {
 
     <div class="card">
       <h2>הילדים</h2>
+      <div class="tk-say" style="margin-bottom:8px;"><img src="../assets/taktuki/s/focus.png" alt=""><p><b>לא מחויבים לרשימה!</b> בשלב הזה בוחרים משימות מוכנות וקובעים זמנים. אחר כך, במסך הניהול, אפשר להוסיף <b>משימות משלכם</b> ולהגדיר בחנות <b>הפתעות משלכם</b>.</p></div>
       <div id="kids-list"></div>
       <button class="btn secondary" id="add-kid-btn">+ הוספת ילד/ה</button>
     </div>
 
-    <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>לא חייבים להגדיר הכול עכשיו. אפשר לשנות ולהוסיף הכול גם בהמשך, דרך מסך הניהול.</p></div>
-    <button class="btn" id="save-btn" style="display:block; width:100%;">שמירה והמשך ←</button>
+    <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>לא חייבים להגדיר הכול עכשיו. במסך הניהול אפשר לשנות, להוסיף <b>משימות משלכם</b> ולהגדיר <b>הפתעות משלכם</b> בחנות.</p></div>
+    <button class="btn" id="save-btn" style="display:block; width:100%;">${familyId ? 'שמירה והמשך ←' : 'שמירה ומעבר לניהול ←'}</button>
     <nav class="nav-cards" aria-label="עוד מסכים">
       ${(familyId ? NAV_LINKS : NAV_LINKS.filter(l => l.blank)).map(l => `
       <a class="nav-card" href="${l.href}${!familyId && l.blank ? '?start' : ''}"${l.blank ? ' target="_blank"' : ''}>
@@ -245,6 +246,7 @@ function renderKids() {
 }
 
 async function onSave() {
+  const isNew = !familyId; // משפחה חדשה ממשיכה למסך הניהול
   if (!familyId) {
     if (!inviteCode.trim()) { alert('נא להזין קוד הזמנה'); return; }
     try {
@@ -302,11 +304,11 @@ async function onSave() {
     }
 
     try { await updateFamilyMeta(familyId, { kidCount: state.kids.length }); } catch { /* למדידה בלבד */ }
-    location.href = '../index.html';
+    location.href = isNew ? '../admin/index.html' : '../index.html';
   } catch (err) {
     alert('שגיאה בשמירה: ' + err.message);
     saveBtn.disabled = false;
-    saveBtn.textContent = 'שמירה והמשך ←';
+    saveBtn.textContent = isNew ? 'שמירה ומעבר לניהול ←' : 'שמירה והמשך ←';
   }
 }
 
