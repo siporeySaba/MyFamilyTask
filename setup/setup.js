@@ -12,6 +12,7 @@ let currentUser = null;
 let familyId = null; // null = משפחה חדשה שעוד לא נוצרה
 let state = { name: '', kids: [] };
 let removedKidIds = [];
+let termsOk = false; // אישור התנאים בהרשמה, נשמר בין רינדורים
 // קוד הזמנה: אפשר להגיע עם קישור ‎?code=XXXX-XXXX-XXXX‎ והשדה יתמלא לבד
 let inviteCode = new URLSearchParams(location.search).get('code') || '';
 // כפתורי ניווט מוסברים, כמו במסך הניהול. לפני שהמשפחה נשמרה מוצג רק מה שנפתח בלשונית חדשה.
@@ -52,6 +53,7 @@ function showSignIn() {
       ${heroHtml({ mascot: 'wave', badge: 'הגדרת המשפחה', title: 'ברוכים הבאים', sub: 'כדי להתחיל, מתחברים עם חשבון Google.' })}
       <button class="btn" id="google-signin">התחברות עם Google</button>
       <p><a href="../about/index.html?start">ℹ️ פעם ראשונה? איך מתחילים</a></p>
+      <p style="font-size:.9rem;"><a href="../terms/index.html" target="_blank">תנאי השימוש</a> · <a href="../privacy/index.html" target="_blank">מדיניות הפרטיות</a></p>
     </div>
   `;
   document.getElementById('google-signin').addEventListener('click', async () => {
@@ -97,6 +99,11 @@ function render() {
     </div>
 
     <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>לא חייבים להגדיר הכול עכשיו. במסך הניהול אפשר לשנות, להוסיף <b>משימות משלכם</b> ולהגדיר <b>הפתעות משלכם</b> בחנות.</p></div>
+    ${familyId ? '' : `
+    <label class="card" style="display:flex; gap:10px; align-items:flex-start; cursor:pointer;">
+      <input type="checkbox" id="terms-ok" ${termsOk ? 'checked' : ''} style="width:22px; height:22px; flex:none; margin-top:2px;">
+      <span>אני הורה או אפוטרופוס, קראתי ואני מאשר/ת את <a href="../terms/index.html" target="_blank">תנאי השימוש</a> ואת <a href="../privacy/index.html" target="_blank">מדיניות הפרטיות</a>.</span>
+    </label>`}
     <button class="btn" id="save-btn" style="display:block; width:100%;">${familyId ? 'שמירה והמשך ←' : 'שמירה ומעבר לניהול ←'}</button>
     <nav class="nav-cards" aria-label="עוד מסכים">
       ${(familyId ? NAV_LINKS : NAV_LINKS.filter(l => l.blank)).map(l => `
@@ -118,6 +125,7 @@ function render() {
     renderKids();
     document.querySelector('#kids-list .kid-panel:last-of-type')?.scrollIntoView({ block: 'start' });
   });
+  document.getElementById('terms-ok')?.addEventListener('change', e => termsOk = e.target.checked);
   document.getElementById('save-btn').addEventListener('click', onSave);
 
   renderKids();
@@ -273,6 +281,8 @@ async function onSave() {
     alert('נא למלא שם לכל ילד');
     return;
   }
+
+  if (isNew && !termsOk) { alert('כדי להמשיך צריך לאשר את תנאי השימוש ואת מדיניות הפרטיות'); document.getElementById('terms-ok').focus(); return; }
 
   const saveBtn = document.getElementById('save-btn');
   saveBtn.disabled = true;
