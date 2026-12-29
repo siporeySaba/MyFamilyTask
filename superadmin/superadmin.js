@@ -135,11 +135,7 @@ async function renderAdmin(user) {
 
     <div class="card">
       <div class="field">
-        <label>כיתוב קבוע</label>
-        <input type="text" id="caption-text" value="${escapeAttr(config.caption || 'חפשו אותנו - "סיפורי סבא" - ביוטיוב ובספוטיפיי')}">
-      </div>
-      <div class="field">
-        <label>הודעה מתחלפת (אופציונלי - למשל "היום עולה פרק חדש!")</label>
+        <label>ההודעה שלך בתחתית הבאנר (אופציונלי, למשל "פרשת ויחי כבר עלתה!")</label>
         <input type="text" id="announcement-text" value="${escapeAttr(config.announcement || '')}" placeholder="השאר ריק כדי לא להציג הודעה">
       </div>
     </div>
@@ -407,15 +403,6 @@ async function renderAdmin(user) {
       if (err.code === 'permission-denied') showAccessDenied();
       else alert('שגיאה בהעלאת הלוגו: ' + err.message);
     }
-  });
-
-  const captionEl = document.getElementById('caption-text');
-  captionEl.addEventListener('input', () => {
-    clearTimeout(debounceTimers.caption);
-    debounceTimers.caption = setTimeout(async () => {
-      try { await setSipureiSabaConfig({ caption: captionEl.value }); }
-      catch (err) { if (err.code === 'permission-denied') showAccessDenied(); }
-    }, 600);
   });
 
   const announceEl = document.getElementById('announcement-text');

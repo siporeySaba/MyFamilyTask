@@ -186,13 +186,18 @@ async function showKidSelect() {
           <p>${escapeHtml(family.blessingText)}</p>
         </div>
       ` : ''}
-      <div class="sipurei-saba-footer">
-        ${sipureiSaba.logoUrl
-          ? `<img src="${sipureiSaba.logoUrl}" alt="סיפורי סבא">`
-          : `<span class="logo-placeholder">📖</span>`}
-        <span class="caption">${escapeHtml(sipureiSaba.caption || 'חפשו אותנו - "סיפורי סבא" - ביוטיוב ובספוטיפיי')}</span>
-        ${sipureiSaba.announcement ? `<span class="announcement">${escapeHtml(sipureiSaba.announcement)}</span>` : ''}
-      </div>
+      <aside class="saba-banner">
+        <span class="saba-stars" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i></span>
+        <div class="saba-top">
+          ${sipureiSaba.logoUrl
+            ? `<img class="saba-logo" src="${sipureiSaba.logoUrl}" alt="סיפורי סבא">`
+            : `<span class="saba-logo">📖</span>`}
+          <h2>רוצים לשמוע סיפורים ערכיים וחינוכיים?</h2>
+        </div>
+        <p>עשרות סיפורי סבא מחכים לכם ביוטיוב, בספוטיפיי ובאתר "סיפורי סבא".</p>
+        <div class="saba-search">🔎 חפשו אותנו ביוטיוב: "סיפורי סבא"</div>
+        ${sipureiSaba.announcement ? `<div class="saba-note">📣 ${escapeHtml(sipureiSaba.announcement)}</div>` : ''}
+      </aside>
     `;
     preloadMascot();
     mountMascot('wave', 'היי! מי משחק היום?', 3600);
