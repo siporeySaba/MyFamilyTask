@@ -284,7 +284,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .tk-hero h1 { margin: 0; font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
 .tk-hero p { margin: 6px 0 0; line-height: 1.45; }
 .tk-badge { display: inline-block; font-weight: 800; color: var(--primary-dark); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: .85rem; margin-bottom: 6px; }
-.tk-hero-action { font: inherit; font-size: .85rem; font-weight: 800; color: var(--text); background: transparent; border: 1.5px solid var(--primary); border-radius: 999px; padding: 2px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+.tk-hero.has-top { flex-wrap: wrap; }
+.tk-hero-top { flex: 0 0 100%; position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--text); padding-bottom: 8px; border-bottom: 1px solid rgba(232, 93, 36, .2); }
+.tk-hero-top span { min-width: 0; overflow-wrap: anywhere; }
+.tk-hero-action { flex: none; font: inherit; font-weight: 800; color: var(--text); background: var(--card); border: 1.5px solid var(--primary); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
 .tk-hero-pose { position: relative; z-index: 1; width: clamp(128px, 36vw, 190px); height: auto; flex: none; margin: -20px -12px -16px -8px; filter: drop-shadow(0 8px 8px rgba(90,50,20,.18)); }
 .tk-fonts h1, .tk-fonts h2, .tk-fonts .tk-foot { font-family: 'Fredoka', 'Heebo', system-ui, sans-serif; font-weight: 700; }
 .tk-foot { text-align: center; color: var(--primary-dark); font-weight: 800; font-size: 1.15rem; margin: 26px 0 0; }
