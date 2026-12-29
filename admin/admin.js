@@ -220,14 +220,13 @@ function draw(user) {
   const kidCards = kids.map(kid => kidCardHtml(kid, outOfStock));
 
   app.innerHTML = `
-    ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: esc(family?.name || 'המשפחה שלנו'), sub: 'כיף שבאתם. כאן מנהלים את היום של הילדים.' })}
+    ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: esc(family?.name || 'המשפחה שלנו'), sub: 'כיף שבאתם. כאן מנהלים את היום של הילדים.', action: '<button type="button" class="tk-hero-action" id="signout-btn">התנתקות</button>' })}
     <p style="margin:0 0 8px"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
     ${planBannerHtml(family)}
     ${tipCardHtml(family)}
     <p style="color:var(--muted)">
       ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}
       · מחובר כ-${esc(user.email)}
-      <button class="btn ghost" id="signout-btn" style="margin-right:10px;">התנתקות</button>
     </p>
 
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}

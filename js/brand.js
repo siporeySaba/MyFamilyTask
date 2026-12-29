@@ -2,12 +2,13 @@
 const base = new URL('../assets/taktuki/', import.meta.url).href;
 const pose = name => `${base}s/${name}.png`;
 
-export function heroHtml({ mascot, title, sub = '', badge = '' }) {
+export function heroHtml({ mascot, title, sub = '', badge = '', action = '' }) {
   return `
     <header class="tk-hero">
       <div class="tk-hero-txt">
         <img class="tk-hero-logo" src="${base}brand/logo-light.png" alt="תקתוקי" width="150" height="52">
         ${badge ? `<span class="tk-badge">${badge}</span>` : ''}
+        ${action}
         <h1>${title}</h1>
         ${sub ? `<p>${sub}</p>` : ''}
       </div>
