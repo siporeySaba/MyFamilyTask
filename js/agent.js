@@ -1,5 +1,5 @@
 // עוזר הפקודות להורים: משפט חופשי -> הצעת פעולה -> אישור של ההורה -> ביצוע.
-// interpret(text, ctx) מחזיר { actions, reply }: פעולה אחת = לאשר; כמה = לבחור; אפס = רק תשובה.
+// interpret(text, ctx) מחזיר { mode, actions, reply }: mode='all' = לבצע את כולן באישור אחד; 'choose' = לבחור אחת; אפס פעולות = רק תשובה.
 // ה-AI רק מציע. כל פעולה נבדקת כאן מול הנתונים, ומבוצעת בהרשאות ההורה המחובר.
 //
 // ctx: { kids:[{id, name, points, tasks:[{id, name, done}], pending:[{id, itemId}]}], shop:[{id, name, emoji, cost, out}] }
@@ -38,6 +38,24 @@ export function describe(a, ctx) {
   return `לסמן ש${item.emoji} ${item.name} נמסרה ל${kid.name}?`;
 }
 
+// משפט אחד יכול להכיל כמה פעולות: בודקים כל אחת אחרי שהקודמות "בוצעו" על עותק של הנתונים
+export function plan(actions, ctx) {
+  const sim = structuredClone(ctx), ok = [], lines = [], skipped = [];
+  for (const a of actions.slice(0, 15)) {
+    const why = problem(a, sim);
+    if (why) { skipped.push(why); continue; }
+    lines.push(describe(a, sim).replace('?', ''));
+    ok.push(a);
+    const kid = sim.kids.find(k => k.id === a.kidId);
+    if (a.type === 'task') kid.tasks.find(t => t.id === a.taskId).done = true;
+    if (a.type === 'grant') kid.points += a.amount;
+    if (a.type === 'deduct') kid.points -= a.amount;
+    if (a.type === 'buy') kid.points -= sim.shop.find(i => i.id === a.itemId).cost;
+    if (a.type === 'deliver') kid.pending = kid.pending.filter(o => o.id !== a.orderId);
+  }
+  return { ok, lines, skipped };
+}
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mountAgent(el, { getContext, interpret, execute, examples = [] }) {
@@ -67,12 +85,36 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       catch (err) { console.error(err); say('השמירה נכשלה. נסו שוב.'); }
     };
   }
+  function confirmAll({ ok, lines, skipped }) {
+    box(`<p style="margin:0 0 6px; font-weight:700">לבצע ${ok.length} פעולות?</p><ul style="margin:0; padding-inline-start:20px">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${skipped.length ? `<p style="margin:8px 0 0; color:var(--muted)">לא יבוצע: ${skipped.map(esc).join(' ')}</p>` : ''}${buttons('<button class="btn" data-ok>אישור הכול ✓</button><button class="btn ghost" data-no>ביטול</button>')}`);
+    out.querySelector('[data-no]').onclick = () => say('בוטל. לא שונה כלום.');
+    out.querySelector('[data-ok]').onclick = async e => {
+      e.target.disabled = true;
+      let done = 0;
+      try {
+        say('מבצע...');
+        for (const a of ok) {
+          if (problem(a, getContext())) continue;
+          await execute(a); done++;
+        }
+        say(done === ok.length ? `בוצעו ${done} פעולות ✓` : `בוצעו ${done} מתוך ${ok.length}. השאר כבר לא אפשריות.`);
+        input.value = '';
+      } catch (err) { console.error(err); say(`בוצעו ${done} מתוך ${ok.length}. בשאר השמירה נכשלה.`); }
+    };
+  }
   async function run(text) {
     if (!text.trim() || send.disabled) return;
     send.disabled = true; say('רגע, חושב...');
     try {
-      const { actions = [], reply = '' } = await interpret(text.trim(), getContext());
+      const { mode, actions = [], reply = '' } = await interpret(text.trim(), getContext());
       const ctx = getContext();
+      if (mode !== 'choose' && actions.length > 1) {
+        const p = plan(actions, ctx);
+        if (!p.ok.length) return say(p.skipped.join(' '));
+        if (p.ok.length === 1 && !p.skipped.length) return confirmAction(p.ok[0]);
+        if (reply) p.skipped.push(reply);
+        return confirmAll(p);
+      }
       const ok = actions.filter(a => !problem(a, ctx));
       if (!ok.length) return say(actions.length ? problem(actions[0], ctx) : reply || 'לא הבנתי. נסו לנסח אחרת.');
       if (ok.length === 1) return confirmAction(ok[0]);

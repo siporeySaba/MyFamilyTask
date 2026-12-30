@@ -4,7 +4,7 @@ export async function parse(text, ctx) {
   if (r.action) return { actions: [r.action], reply: '' };
   if (!r.question) return { actions: [], reply: r.message };
   if (r.options[0].retry) return { actions: [], reply: r.question + ' כתבו את שם הילד.' };
-  return { actions: r.options.map(o => o.action), reply: r.question };
+  return { mode: 'choose', actions: r.options.map(o => o.action), reply: r.question };
 }
 
 const clean = s => String(s || '').replace(/[^\u05d0-\u05ea0-9a-zA-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
