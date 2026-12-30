@@ -442,35 +442,32 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
   white-space: pre-wrap;
 }
 
-/* ---- באנר "סיפורי סבא" (לילה של סיפורים) - לא לחיץ ---- */
+/* ---- באנר "סיפורי סבא" - כרטיס עדין בצבעי האפליקציה, לא לחיץ ---- */
 .saba-banner {
   position: relative; overflow: hidden;
   flex: 1; min-width: 0; max-width: 560px; margin: 0 auto; padding: 18px;
   border-radius: var(--radius);
-  background: linear-gradient(160deg, #27335f, #141b38);
-  color: #eef0fa;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  color: var(--text);
   text-align: right;
   box-shadow: var(--shadow);
 }
 .saba-top { display: flex; align-items: center; gap: 14px; }
 .saba-logo {
   flex: none; width: 84px; height: 84px;
-  border-radius: 50%; border: 3px solid #ffc94d; background: #fff;
+  border-radius: 50%; border: 2px solid var(--line); background: #fff;
   object-fit: contain;
   display: flex; align-items: center; justify-content: center; font-size: 2.6rem;
 }
-.saba-banner h2 { margin: 0; font-size: 1.3rem; line-height: 1.3; color: #ffc94d; }
-.saba-banner p { margin: 12px 0 0; line-height: 1.5; }
+.saba-banner h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; color: var(--text); }
+.saba-banner p { margin: 12px 0 0; line-height: 1.5; color: var(--muted); font-size: .95rem; }
 .saba-search {
   margin-top: 12px; padding: 10px 14px;
-  border-radius: 999px; background: #ffc94d; color: #1c2447;
-  font-weight: 700; text-align: center;
+  border-radius: 999px; background: var(--bg2); color: var(--primary-dark);
+  font-weight: 700; font-size: .95rem; text-align: center;
 }
-.saba-note { margin-top: 10px; font-size: .95rem; font-weight: 500; text-align: center; }
-.saba-stars i { position: absolute; font-style: normal; color: #ffe29a; opacity: .7; }
-.saba-stars i:nth-child(1) { left: 16px; top: 8px; }
-.saba-stars i:nth-child(2) { left: 46px; top: 22px; font-size: .6rem; }
-.saba-stars i:nth-child(3) { left: 8px; top: 96px; font-size: .75rem; }
+.saba-note { margin-top: 10px; font-size: .9rem; font-weight: 500; color: var(--muted); text-align: center; }
 .saba-row { display: flex; align-items: flex-end; gap: 8px; margin-top: 40px; }
 .saba-dock:empty { display: none; }
 .saba-dock { flex: none; }
@@ -491,7 +488,6 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
   .saba-banner p { grid-area: desc; margin: 0; font-size: .92rem; align-self: start; }
   .saba-search { grid-area: search; margin: 0; border-radius: 18px; padding: 8px 10px; }
   .saba-note { grid-area: note; margin: 0; }
-  .saba-stars { display: none; }
   .screen:has(.saba-row) { padding-bottom: 32px; }
 }
 

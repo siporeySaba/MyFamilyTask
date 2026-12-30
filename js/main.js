@@ -189,7 +189,6 @@ async function showKidSelect() {
       <div class="saba-row">
       <div class="saba-dock"></div>
       <aside class="saba-banner${sipureiSaba.announcement ? ' has-note' : ''}">
-        <span class="saba-stars" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i></span>
         <div class="saba-top">
           ${sipureiSaba.logoUrl
             ? `<img class="saba-logo" src="${sipureiSaba.logoUrl}" alt="סיפורי סבא">`
