@@ -1,0 +1,14 @@
+# קבצים שלא מוגשים כחלק מהאתר
+.git
+.assetsignore
+node_modules
+worker
+wrangler.jsonc
+package.json
+package-lock.json
+.wrangler
+CLAUDE.md
+rules
+legal-draft
+mockup
+agent-demo

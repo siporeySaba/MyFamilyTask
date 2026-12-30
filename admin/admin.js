@@ -9,6 +9,8 @@ import { requireParentPin, changePinCardHtml, bindChangePin } from '../js/adminP
 import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js';
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
+import { mountAgent } from '../js/agent.js';
+import { agentEnabled, agentContext, interpret, runAction } from '../js/agentAdmin.js';
 
 const app = document.getElementById('app');
 app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
@@ -16,6 +18,7 @@ app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>'
 let familyId = null;
 const debounceTimers = {};
 const openKids = new Set(); // חלוניות ילדים פתוחות, נשמר בין רינדורים
+let agentCard = null; // עוזר הפקודות: נבנה פעם אחת ונשמר בין רינדורים, כדי שהתשובה לא תיעלם
 
 onAuthChange(async (user) => {
   if (!user) {
@@ -79,6 +82,22 @@ async function render(user) {
   if (family && !family.refCode) family.refCode = await ensureRefCode(familyId).catch(() => undefined);
   draw(user);
   showPlanPopup(family);
+  agentEnabled().then(on => { if (on) { agentCard = createAgentCard(user); draw(user); } });
+}
+
+function createAgentCard(user) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  mountAgent(el, {
+    getContext: () => agentContext(state),
+    interpret,
+    execute: async a => {
+      await runAction(familyId, a);
+      await refreshKid(a.kidId, a.type === 'task');
+      draw(user);
+    },
+  });
+  return el;
 }
 
 // ---------- מכשירי ילדים (חיבור בקוד, בלי חשבון Google) ----------
@@ -224,6 +243,7 @@ function draw(user) {
     <p style="margin:0 0 8px"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
     ${planBannerHtml(family)}
     ${tipCardHtml(family)}
+    <div id="agent-slot"></div>
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
     ${goalCardHtml(family)}
@@ -261,6 +281,7 @@ function draw(user) {
     ${footHtml()}
   `;
 
+  if (agentCard) document.getElementById('agent-slot').replaceWith(agentCard);
   window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
 

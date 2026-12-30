@@ -1,4 +1,5 @@
 import { mountAgent } from '../js/agent.js';
+import { parse } from './parser.js';
 import { DEFAULT_SHOP_ITEMS as shop } from '../js/shopCatalog.js';
 
 const task = (id, name) => ({ id, name, done: false });
@@ -27,7 +28,7 @@ async function execute(a) {
 }
 
 mountAgent(document.getElementById('agent'), {
-  getContext, execute,
+  getContext, execute, interpret: parse,
   examples: ['תסמן לזיו שיעורי בית', 'תוסיף 20 נקודות לדוד', 'תוריד למשה ביצת קינדר', 'תסמן לדוד לטוס לחלל'],
 });
 draw();

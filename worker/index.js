@@ -1,0 +1,117 @@
+// שרת קטן לעוזר הפקודות. כל שאר האתר מוגש כקבצים סטטיים; רק /api/agent מגיע לכאן.
+// סודות (ב-Cloudflare בלבד, לא בקוד): ANTHROPIC_API_KEY, AGENT_EMAILS (מיילים מורשים, מופרדים בפסיק).
+import Anthropic from '@anthropic-ai/sdk';
+import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
+import { DurableObject } from 'cloudflare:workers';
+
+const PROJECT_ID = 'myfamilytask';
+const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const MODEL = 'claude-haiku-5-5';
+const DAILY_LIMIT = 100;
+const MAX_BODY = 30_000;
+
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+
+// מונה יומי לכל משתמש
+export class Usage extends DurableObject {
+  async hit(day, limit) {
+    const cur = (await this.ctx.storage.get('u')) || {};
+    const n = cur.day === day ? cur.n : 0;
+    if (n >= limit) return false;
+    await this.ctx.storage.put('u', { day, n: n + 1 });
+    return true;
+  }
+}
+
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const part = s => JSON.parse(new TextDecoder().decode(b64(s)));
+
+// אימות אסימון ההתחברות של Firebase (חתימה, פרויקט, תוקף)
+export async function verifyUser(token) {
+  try {
+    const [h, p, s] = String(token || '').split('.');
+    const header = part(h), claims = part(p), now = Date.now() / 1000;
+    if (header.alg !== 'RS256' || claims.aud !== PROJECT_ID || claims.iss !== `https://securetoken.google.com/${PROJECT_ID}`) return null;
+    if (!claims.sub || !(claims.exp > now) || !(claims.iat <= now + 60)) return null;
+    const { keys } = await (await fetch(JWKS_URL, { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
+    const jwk = keys.find(k => k.kid === header.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64(s), new TextEncoder().encode(`${h}.${p}`));
+    return good ? claims : null;
+  } catch { return null; }
+}
+
+const allowed = (claims, env) => !!claims.email && claims.email_verified === true &&
+  String(env.AGENT_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).includes(claims.email.toLowerCase());
+
+const SYSTEM = `אתה מתרגם בקשה של הורה באפליקציית משימות לילדים לפעולה. ההורה כותב עברית חופשית, לפעמים עם שגיאות.
+בהודעה יש נתוני המשפחה (ילדים, משימות, חנות הפתעות) ואז הבקשה. השתמש רק במזהים שמופיעים בנתונים.
+
+סוגי פעולה:
+- task: סימון משימה כבוצעה (kidId, taskId). "שיעורי בית" הם משימה.
+- grant: הוספת נקודות (kidId, amount).
+- deduct: הורדת נקודות (kidId, amount).
+- buy: הילד מקבל עכשיו הפתעה מהחנות תמורת נקודות (kidId, itemId).
+- deliver: ההורה מסר הפתעה שהילד כבר הזמין ומחכה ב-pending (kidId, itemId, orderId).
+בשדות שלא רלוונטיים לפעולה החזר מחרוזת ריקה או 0.
+
+מה להחזיר:
+- ברור מה רוצים: פעולה אחת, ו-reply ריק. ההורה יראה כרטיס אישור לפני הביצוע.
+- יש שתי אפשרויות סבירות (למשל שתי משימות דומות, או הפתעה שגם מחכה למסירה): כל האפשרויות, ו-reply עם שאלה קצרה.
+- אי אפשר או חסר פרט (שם ילד, מספר, משימה שלא קיימת או לא משויכת לילד, בקשה שאינה מסוגי הפעולה): בלי פעולות, ו-reply עם משפט קצר בעברית שמסביר מה חסר. אל תמציא.
+- אם ביקשו כמה פעולות במשפט אחד: בלי פעולות, ו-reply שמבקש פעולה אחת בכל פעם.`;
+
+const SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['actions', 'reply'],
+  properties: {
+    reply: { type: 'string' },
+    actions: { type: 'array', items: {
+      type: 'object', additionalProperties: false, required: ['type', 'kidId', 'taskId', 'itemId', 'orderId', 'amount'],
+      properties: {
+        type: { type: 'string', enum: ['task', 'grant', 'deduct', 'buy', 'deliver'] },
+        kidId: { type: 'string' }, taskId: { type: 'string' }, itemId: { type: 'string' }, orderId: { type: 'string' },
+        amount: { type: 'integer' },
+      },
+    } },
+  },
+};
+
+async function ask(text, ctx, env) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const res = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 4000,
+    system: SYSTEM,
+    output_config: { effort: 'low', format: jsonSchemaOutputFormat(SCHEMA) },
+    messages: [{ role: 'user', content: `נתוני המשפחה:\n${JSON.stringify(ctx)}\n\nבקשת ההורה: ${text}` }],
+  });
+  if (res.stop_reason !== 'end_turn' || !res.parsed_output) return { actions: [], reply: 'לא הבנתי. נסו לנסח אחרת.' };
+  return res.parsed_output;
+}
+
+export default {
+  async fetch(req, env) {
+    if (new URL(req.url).pathname !== '/api/agent') return env.ASSETS.fetch(req);
+    if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'method' }, 405);
+    const user = await verifyUser((req.headers.get('authorization') || '').replace(/^Bearer /, ''));
+    if (!user) return json({ error: 'auth' }, 401);
+    if (!env.ANTHROPIC_API_KEY || !allowed(user, env)) return json({ error: 'off' }, 403);
+    if (req.method === 'GET') return json({ enabled: true });
+
+    const raw = await req.text();
+    if (raw.length > MAX_BODY) return json({ error: 'too-big' }, 413);
+    let body; try { body = JSON.parse(raw); } catch { return json({ error: 'bad' }, 400); }
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!text || text.length > 200 || !Array.isArray(body.ctx?.kids) || !Array.isArray(body.ctx?.shop)) return json({ error: 'bad' }, 400);
+
+    const day = new Date().toISOString().slice(0, 10);
+    if (!(await env.USAGE.get(env.USAGE.idFromName(user.sub)).hit(day, DAILY_LIMIT))) return json({ error: 'limit' }, 429);
+    try {
+      return json(await ask(text, { kids: body.ctx.kids, shop: body.ctx.shop }, env));
+    } catch (err) {
+      console.error('agent', err?.status, err?.message);
+      return json({ error: 'ai' }, 502);
+    }
+  },
+};

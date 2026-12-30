@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v38';
+const CACHE_NAME = 'kids-tasks-v39';
 const APP_SHELL = [
   './',
   './index.html',
@@ -42,7 +42,8 @@ self.addEventListener('activate', (event) => {
 // עם נפילה למטמון בלי אינטרנט. בקשות של Firebase/Google עוברות ישירות לרשת.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(req, { cache: 'no-cache' })
       .then((response) => {

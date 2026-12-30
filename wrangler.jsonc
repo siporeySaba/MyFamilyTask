@@ -1,0 +1,11 @@
+{
+  // אתר סטטי + שרת קטן ל-/api/agent בלבד
+  "name": "tiktuki",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "USAGE", "class_name": "Usage" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Usage"] }],
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
