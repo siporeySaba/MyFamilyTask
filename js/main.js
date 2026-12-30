@@ -180,14 +180,15 @@ async function showKidSelect() {
           </button>
         `).join('')}
       </div>
+      <div class="bless-row">
+        <div class="saba-dock"></div>
       ${family?.blessingText ? `
         <div class="blessing-corner">
           <div class="blessing-icon">💌</div>
           <p>${escapeHtml(family.blessingText)}</p>
         </div>
       ` : ''}
-      <div class="saba-row">
-      <div class="saba-dock"></div>
+      </div>
       <aside class="saba-banner${sipureiSaba.announcement ? ' has-note' : ''}">
         <div class="saba-top">
           ${sipureiSaba.logoUrl
@@ -199,7 +200,6 @@ async function showKidSelect() {
         <div class="saba-search">🔎 חפשו אותנו ביוטיוב: "סיפורי סבא"</div>
         ${sipureiSaba.announcement ? `<div class="saba-note">📣 ${escapeHtml(sipureiSaba.announcement)}</div>` : ''}
       </aside>
-      </div>
     `;
     preloadMascot();
     mountMascot('wave', 'היי! מי משחק היום?', 3600,
