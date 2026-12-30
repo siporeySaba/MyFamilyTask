@@ -31,8 +31,12 @@ function setPose(p) {
 }
 
 // מציג את הדמות במסך (אם כבר מוצגת, רק משנה תנוחת מנוחה)
-export function mountMascot(pose = 'idle', text = '', ms = 3200) {
+// dock: אלמנט שבו תקתוקי עומד כחלק מהדף (למשל ליד הבאנר); בלי dock הוא צף בפינה
+export function mountMascot(pose = 'idle', text = '', ms = 3200, dock = null) {
   if (!el) build();
+  const home = dock || document.body;
+  if (el.parentNode !== home) home.appendChild(el);
+  el.classList.toggle('docked', !!dock);
   restPose = pose;
   clearTimeout(tRest);
   setPose(pose);

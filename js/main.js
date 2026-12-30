@@ -186,7 +186,9 @@ async function showKidSelect() {
           <p>${escapeHtml(family.blessingText)}</p>
         </div>
       ` : ''}
-      <aside class="saba-banner">
+      <div class="saba-row">
+      <div class="saba-dock"></div>
+      <aside class="saba-banner${sipureiSaba.announcement ? ' has-note' : ''}">
         <span class="saba-stars" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i></span>
         <div class="saba-top">
           ${sipureiSaba.logoUrl
@@ -198,9 +200,11 @@ async function showKidSelect() {
         <div class="saba-search">🔎 חפשו אותנו ביוטיוב: "סיפורי סבא"</div>
         ${sipureiSaba.announcement ? `<div class="saba-note">📣 ${escapeHtml(sipureiSaba.announcement)}</div>` : ''}
       </aside>
+      </div>
     `;
     preloadMascot();
-    mountMascot('wave', 'היי! מי משחק היום?', 3600);
+    mountMascot('wave', 'היי! מי משחק היום?', 3600,
+      matchMedia('(min-width: 700px)').matches ? app.querySelector('.saba-dock') : null);
     app.querySelectorAll('.kid-card').forEach(el => {
       el.addEventListener('click', () => showTasks(el.dataset.kid));
     });

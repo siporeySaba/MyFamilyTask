@@ -445,7 +445,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 /* ---- באנר "סיפורי סבא" (לילה של סיפורים) - לא לחיץ ---- */
 .saba-banner {
   position: relative; overflow: hidden;
-  max-width: 560px; margin: 40px auto 0; padding: 18px;
+  flex: 1; min-width: 0; max-width: 560px; margin: 0 auto; padding: 18px;
   border-radius: var(--radius);
   background: linear-gradient(160deg, #27335f, #141b38);
   color: #eef0fa;
@@ -471,6 +471,29 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .saba-stars i:nth-child(1) { left: 16px; top: 8px; }
 .saba-stars i:nth-child(2) { left: 46px; top: 22px; font-size: .6rem; }
 .saba-stars i:nth-child(3) { left: 8px; top: 96px; font-size: .75rem; }
+.saba-row { display: flex; align-items: flex-end; gap: 8px; margin-top: 40px; }
+.saba-dock:empty { display: none; }
+.saba-dock { flex: none; }
+#tk.docked { position: relative; inset: auto; width: 118px; z-index: 5; }
+#tk.docked .tk-bubble { bottom: 100%; inset-inline-start: 0; }
+/* טאבלט: פס רחב ונמוך - לוגו, טקסט, חיפוש */
+@media (min-width: 700px) {
+  .saba-banner {
+    max-width: none; padding: 14px 18px;
+    display: grid; grid-template-columns: auto 1fr 210px;
+    grid-template-areas: "logo title search" "logo desc search";
+    column-gap: 14px; row-gap: 4px; align-items: center;
+  }
+  .saba-banner.has-note { grid-template-areas: "logo title search" "logo desc note"; }
+  .saba-top { display: contents; }
+  .saba-logo { grid-area: logo; width: 76px; height: 76px; }
+  .saba-banner h2 { grid-area: title; font-size: 1.15rem; align-self: end; }
+  .saba-banner p { grid-area: desc; margin: 0; font-size: .92rem; align-self: start; }
+  .saba-search { grid-area: search; margin: 0; border-radius: 18px; padding: 8px 10px; }
+  .saba-note { grid-area: note; margin: 0; }
+  .saba-stars { display: none; }
+  .screen:has(.saba-row) { padding-bottom: 32px; }
+}
 
 @media (max-width: 520px) {
   .hello h1 { font-size: 1.9rem; }
