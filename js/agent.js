@@ -85,21 +85,26 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       catch (err) { console.error(err); say('השמירה נכשלה. נסו שוב.'); }
     };
   }
-  function confirmAll({ ok, lines, skipped }) {
-    box(`<p style="margin:0 0 6px; font-weight:700">לבצע ${ok.length} פעולות?</p><ul style="margin:0; padding-inline-start:20px">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${skipped.length ? `<p style="margin:8px 0 0; color:var(--muted)">לא יבוצע: ${skipped.map(esc).join(' ')}</p>` : ''}${buttons('<button class="btn" data-ok>אישור הכול ✓</button><button class="btn ghost" data-no>ביטול</button>')}`);
+  // כמה פעולות: רשימת סימון. preset=false כשמדובר בחלופות, וההורה מסמן מה שהתכוון
+  function pickActions(title, ok, lines, skipped, preset) {
+    box(`<p style="margin:0 0 6px; font-weight:700">${esc(title)}</p>${lines.map((l, i) => `<label style="display:flex; gap:10px; align-items:center; padding:6px 0; cursor:pointer;"><input type="checkbox" data-pick="${i}" ${preset ? 'checked' : ''} style="width:22px; height:22px; flex:none; accent-color:var(--primary);"><span>${esc(l)}</span></label>`).join('')}${skipped.length ? `<p style="margin:8px 0 0; color:var(--muted)">לא יבוצע: ${skipped.map(esc).join(' ')}</p>` : ''}${buttons('<button class="btn" data-ok>אישור ✓</button><button class="btn ghost" data-no>ביטול</button>')}`);
+    const picks = [...out.querySelectorAll('[data-pick]')], okBtn = out.querySelector('[data-ok]');
+    const sync = () => { const n = picks.filter(p => p.checked).length; okBtn.disabled = !n; okBtn.textContent = n > 1 ? `אישור ${n} פעולות ✓` : 'אישור ✓'; };
+    picks.forEach(p => p.onchange = sync); sync();
     out.querySelector('[data-no]').onclick = () => say('בוטל. לא שונה כלום.');
-    out.querySelector('[data-ok]').onclick = async e => {
-      e.target.disabled = true;
+    okBtn.onclick = async () => {
+      const chosen = ok.filter((_, i) => picks[i].checked);
+      okBtn.disabled = true;
       let done = 0;
       try {
         say('מבצע...');
-        for (const a of ok) {
+        for (const a of chosen) {
           if (problem(a, getContext())) continue;
           await execute(a); done++;
         }
-        say(done === ok.length ? `בוצעו ${done} פעולות ✓` : `בוצעו ${done} מתוך ${ok.length}. השאר כבר לא אפשריות.`);
+        say(done === chosen.length ? (done > 1 ? `בוצעו ${done} פעולות ✓` : 'בוצע! ✓') : `בוצעו ${done} מתוך ${chosen.length}. השאר כבר לא אפשריות.`);
         input.value = '';
-      } catch (err) { console.error(err); say(`בוצעו ${done} מתוך ${ok.length}. בשאר השמירה נכשלה.`); }
+      } catch (err) { console.error(err); say(`בוצעו ${done} מתוך ${chosen.length}. בשאר השמירה נכשלה.`); }
     };
   }
   async function run(text) {
@@ -108,18 +113,21 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
     try {
       const { mode, actions = [], reply = '' } = await interpret(text.trim(), getContext());
       const ctx = getContext();
-      if (mode !== 'choose' && actions.length > 1) {
+      if (actions.length > 1) {
+        if (mode === 'choose') {
+          // חלופות: כל אחת נבדקת מול המצב הנוכחי, בלי לצבור
+          const ok = actions.filter(a => !problem(a, ctx));
+          if (!ok.length) return say(problem(actions[0], ctx));
+          return pickActions(reply || 'מה לבצע?', ok, ok.map(a => describe(a, ctx).replace('?', '')), [], false);
+        }
         const p = plan(actions, ctx);
         if (!p.ok.length) return say(p.skipped.join(' '));
-        if (p.ok.length === 1 && !p.skipped.length) return confirmAction(p.ok[0]);
         if (reply) p.skipped.push(reply);
-        return confirmAll(p);
+        return pickActions('מה לבצע?', p.ok, p.lines, p.skipped, true);
       }
       const ok = actions.filter(a => !problem(a, ctx));
       if (!ok.length) return say(actions.length ? problem(actions[0], ctx) : reply || 'לא הבנתי. נסו לנסח אחרת.');
-      if (ok.length === 1) return confirmAction(ok[0]);
-      box(`<p style="margin:0; font-weight:700">${esc(reply || 'למה התכוונתם?')}</p>${buttons(ok.map((a, i) => `<button class="btn ghost" data-opt="${i}">${esc(describe(a, ctx).replace(/\?.*$/, ''))}</button>`).join(''))}`);
-      out.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => confirmAction(ok[b.dataset.opt]));
+      return confirmAction(ok[0]);
     } catch (err) {
       console.error(err);
       say(err.message === 'limit' ? 'הגעתם ל-30 הפעולות של היום. אפשר להמשיך ידנית, ומחר תקתוקי חוזר.' : 'העוזר לא זמין כרגע. אפשר לבצע את הפעולה ידנית.');
