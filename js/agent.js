@@ -42,7 +42,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 export function mountAgent(el, { getContext, interpret, execute, examples = [] }) {
   el.innerHTML = `
-    <h2>💬 ספרו לתקתוקי מה לעשות</h2>
+    <h2>💬 תנו לתקתוקי לעבוד במקומכם</h2>
+    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון משימה, נקודות או הפתעה מהחנות, באישור אחד.</p>
     <form style="display:flex; flex-wrap:wrap; gap:8px;">
       <input type="text" aria-label="מה לעשות" maxlength="200" placeholder="למשל: תסמן לזיו שיעורי בית" style="flex:1; min-width:200px;">
       <button class="btn" type="submit">שליחה</button>
@@ -79,7 +80,7 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       out.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => confirmAction(ok[b.dataset.opt]));
     } catch (err) {
       console.error(err);
-      say(err.message === 'limit' ? 'הגעתם למכסת הפקודות להיום.' : 'העוזר לא זמין כרגע. אפשר לבצע את הפעולה ידנית.');
+      say(err.message === 'limit' ? 'הגעתם ל-30 הפעולות של היום. אפשר להמשיך ידנית, ומחר תקתוקי חוזר.' : 'העוזר לא זמין כרגע. אפשר לבצע את הפעולה ידנית.');
     } finally { send.disabled = false; }
   }
   form.onsubmit = e => { e.preventDefault(); run(input.value); };

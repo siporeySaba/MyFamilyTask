@@ -7,7 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 const PROJECT_ID = 'myfamilytask';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const MODEL = 'claude-haiku-5-5';
-const DAILY_LIMIT = 100;
+const DAILY_LIMIT = 30;
 const MAX_BODY = 30_000;
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
