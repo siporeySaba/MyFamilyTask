@@ -2,26 +2,33 @@
 // interpret(text, ctx) מחזיר { mode, actions, reply }: mode='all' = לבצע את כולן באישור אחד; 'choose' = לבחור אחת; אפס פעולות = רק תשובה.
 // ה-AI רק מציע. כל פעולה נבדקת כאן מול הנתונים, ומבוצעת בהרשאות ההורה המחובר.
 //
-// ctx: { kids:[{id, name, points, tasks:[{id, name, done}], pending:[{id, itemId}]}], shop:[{id, name, emoji, cost, out}] }
-// action: { type:'task'|'grant'|'deduct'|'buy'|'deliver'|'timer'|'lock'|'unlock', kidId, taskId?, amount?, itemId?, orderId? }
+// ctx: { kids:[{id, name, points, homework, tasks:[{id, name, done, locked}], pending:[{id, itemId, cost}]}], shop:[{id, name, emoji, cost, out}], blessing }
+// action: { type, kidId, taskId?, amount?, itemId?, orderId?, text? }
+// type: task | undo | timer | lock | unlock | homework | grant | deduct | buy | deliver | cancel | blessing | stockout | stockin
 // ב-timer ה-amount הוא דקות; 0 = לא נאמרו, וההורה משלים אותן בכרטיס האישור.
+
+const TASK_ACTIONS = ['task', 'undo', 'timer', 'lock', 'unlock'];
+const textOk = t => typeof t === 'string' && t.trim().length > 0 && t.length <= 300;
 
 // מחזיר את הסיבה שאי אפשר לבצע, או null אם הפעולה תקינה
 export function problem(a, ctx) {
+  const item = ctx.shop.find(i => i.id === a?.itemId);
+  if (a?.type === 'blessing') return textOk(a.text) ? null : 'מה לכתוב לילדים?';
+  if (a?.type === 'stockout' || a?.type === 'stockin') {
+    if (!item) return 'לא מצאתי את ההפתעה בחנות.';
+    if (a.type === 'stockout') return item.out ? `${item.name} כבר מסומנת כאזלה.` : null;
+    return item.out ? null : `${item.name} כבר במלאי.`;
+  }
   const kid = ctx.kids.find(k => k.id === a?.kidId);
   if (!kid) return 'לא מצאתי את הילד.';
-  const item = ctx.shop.find(i => i.id === a.itemId);
-  if (a.type === 'task') {
+  if (TASK_ACTIONS.includes(a.type)) {
     const t = kid.tasks.find(x => x.id === a.taskId);
     if (!t) return `המשימה לא משויכת ל${kid.name}.`;
-    return t.done ? `"${t.name}" כבר מסומנת היום.` : null;
-  }
-  if (a.type === 'timer' || a.type === 'lock' || a.type === 'unlock') {
-    const t = kid.tasks.find(x => x.id === a.taskId);
-    if (!t) return `המשימה לא משויכת ל${kid.name}.`;
+    if (a.type === 'undo') return t.done ? null : `"${t.name}" לא מסומנת היום.`;
     if (t.done) return `"${t.name}" כבר מסומנת היום.`;
     return a.type === 'timer' && a.amount && !(a.amount >= 1 && a.amount <= 600) ? 'טיימר אפשר להפעיל ל-1 עד 600 דקות.' : null;
   }
+  if (a.type === 'homework') return textOk(a.text) ? null : 'מה לרשום בשיעורי הבית?';
   if (a.type === 'grant' || a.type === 'deduct') {
     if (!Number.isInteger(a.amount) || a.amount < 1 || a.amount > 1000) return 'כמות הנקודות צריכה להיות בין 1 ל-1000.';
     return a.type === 'deduct' && a.amount > kid.points ? `ל${kid.name} יש רק ${kid.points} נקודות.` : null;
@@ -31,22 +38,44 @@ export function problem(a, ctx) {
     if (item.out) return `${item.name} אזל מהמלאי.`;
     return kid.points < item.cost ? `${item.name} עולה ${item.cost} נקודות, ול${kid.name} יש ${kid.points}.` : null;
   }
-  if (a.type === 'deliver') return item && kid.pending.some(o => o.id === a.orderId && o.itemId === a.itemId) ? null : 'לא מצאתי הזמנה שמחכה.';
+  if (a.type === 'deliver' || a.type === 'cancel') return item && kid.pending.some(o => o.id === a.orderId && o.itemId === a.itemId) ? null : 'לא מצאתי הזמנה שמחכה.';
   return 'עוד לא יודע לעשות את זה.';
 }
 
 export function describe(a, ctx) {
   const kid = ctx.kids.find(k => k.id === a.kidId);
   const item = ctx.shop.find(i => i.id === a.itemId);
-  if (a.type === 'task') return `לסמן ל${kid.name} ש"${kid.tasks.find(t => t.id === a.taskId).name}" בוצעה?`;
+  if (a.type === 'blessing') return `לעדכן את המילה לילדים ל: "${a.text.trim()}"?${ctx.blessing ? ' (יחליף את הקודמת)' : ''}`;
+  if (a.type === 'stockout') return `לסמן ש${item.emoji} ${item.name} אזלה מהמלאי?`;
+  if (a.type === 'stockin') return `להחזיר את ${item.emoji} ${item.name} למלאי?`;
+  if (a.type === 'homework') return `${kid.homework ? 'להוסיף לשיעורי הבית' : 'לרשום בשיעורי הבית'} של ${kid.name}: "${a.text.trim()}"?`;
   const task = () => kid.tasks.find(t => t.id === a.taskId).name;
+  if (a.type === 'task') return `לסמן ל${kid.name} ש"${task()}" בוצעה?`;
+  if (a.type === 'undo') return `לבטל ל${kid.name} את הסימון של "${task()}"? (הנקודות עליה יירדו)`;
   if (a.type === 'timer') return a.amount ? `להפעיל ל${kid.name} טיימר של ${a.amount} דקות על "${task()}"?` : `להפעיל ל${kid.name} טיימר על "${task()}"?`;
   if (a.type === 'lock') return `לנעול ל${kid.name} את "${task()}" להיום?`;
   if (a.type === 'unlock') return `לפתוח ל${kid.name} את "${task()}" להיום?`;
   if (a.type === 'grant') return `להוסיף ל${kid.name} ${a.amount} נקודות? (יהיו ${kid.points + a.amount})`;
   if (a.type === 'deduct') return `להוריד ל${kid.name} ${a.amount} נקודות? (יישארו ${kid.points - a.amount})`;
   if (a.type === 'buy') return `לתת ל${kid.name} ${item.emoji} ${item.name} תמורת ${item.cost} נקודות? (יישארו ${kid.points - item.cost})`;
+  if (a.type === 'cancel') return `לבטל ל${kid.name} את ההזמנה של ${item.emoji} ${item.name} ולהחזיר ${kid.pending.find(o => o.id === a.orderId).cost} נקודות?`;
   return `לסמן ש${item.emoji} ${item.name} נמסרה ל${kid.name}?`;
+}
+
+// מעדכן עותק של הנתונים כאילו הפעולה בוצעה
+function simulate(a, sim) {
+  const kid = sim.kids.find(k => k.id === a.kidId), item = sim.shop.find(i => i.id === a.itemId);
+  if (a.type === 'task') kid.tasks.find(t => t.id === a.taskId).done = true;
+  if (a.type === 'undo') kid.tasks.find(t => t.id === a.taskId).done = false;
+  if (a.type === 'homework') kid.homework = a.text;
+  if (a.type === 'blessing') sim.blessing = a.text;
+  if (a.type === 'stockout') item.out = true;
+  if (a.type === 'stockin') item.out = false;
+  if (a.type === 'grant') kid.points += a.amount;
+  if (a.type === 'deduct') kid.points -= a.amount;
+  if (a.type === 'buy') kid.points -= item.cost;
+  if (a.type === 'cancel') kid.points += kid.pending.find(o => o.id === a.orderId).cost;
+  if (a.type === 'deliver' || a.type === 'cancel') kid.pending = kid.pending.filter(o => o.id !== a.orderId);
 }
 
 // משפט אחד יכול להכיל כמה פעולות: בודקים כל אחת אחרי שהקודמות "בוצעו" על עותק של הנתונים
@@ -57,12 +86,7 @@ export function plan(actions, ctx) {
     if (why) { skipped.push(why); continue; }
     lines.push(describe(a, sim).replace('?', ''));
     ok.push(a);
-    const kid = sim.kids.find(k => k.id === a.kidId);
-    if (a.type === 'task') kid.tasks.find(t => t.id === a.taskId).done = true;
-    if (a.type === 'grant') kid.points += a.amount;
-    if (a.type === 'deduct') kid.points -= a.amount;
-    if (a.type === 'buy') kid.points -= sim.shop.find(i => i.id === a.itemId).cost;
-    if (a.type === 'deliver') kid.pending = kid.pending.filter(o => o.id !== a.orderId);
+    simulate(a, sim);
   }
   return { ok, lines, skipped };
 }
@@ -72,9 +96,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export function mountAgent(el, { getContext, interpret, execute, examples = [] }) {
   el.innerHTML = `
     <h2>💬 תנו לתקתוקי לעבוד במקומכם</h2>
-    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון משימה, טיימר ונעילה, נקודות או הפתעה מהחנות, באישור אחד.</p>
+    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון וביטול, טיימר, שיעורי בית, נקודות וחנות, באישור אחד. אפשר גם לשאול "כמה נקודות יש לדני?".</p>
     <form style="display:flex; flex-wrap:wrap; gap:8px;">
-      <input type="text" aria-label="מה לעשות" maxlength="200" placeholder="למשל: תסמן לזיו שיעורי בית" style="flex:1; min-width:200px;">
+      <input type="text" aria-label="מה לעשות" maxlength="300" placeholder="למשל: תסמן לזיו שיעורי בית" style="flex:1; min-width:200px;">
       <button class="btn" type="submit">שליחה</button>
     </form>
     <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">${examples.map(x => `<button type="button" class="chip-btn" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>

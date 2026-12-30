@@ -57,7 +57,14 @@ const SYSTEM = `אתה מתרגם בקשה של הורה באפליקציית מ
 - deduct: הורדת נקודות (kidId, amount).
 - buy: הילד מקבל עכשיו הפתעה מהחנות תמורת נקודות (kidId, itemId).
 - deliver: ההורה מסר הפתעה שהילד כבר הזמין ומחכה ב-pending (kidId, itemId, orderId).
+- cancel: ביטול הזמנה שמחכה ב-pending והחזרת הנקודות (kidId, itemId, orderId).
+- undo: ביטול סימון של משימה שכבר בוצעה (kidId, taskId).
+- homework: רישום טקסט בשיעורי הבית של ילד (kidId, text = מה לרשום, במילים של ההורה). "תרשום לזיו שיעורי בית: עמוד 12" הוא homework; "תסמן לזיו שיעורי בית" הוא task.
+- blessing: המילה מאבא ואמא שמוצגת לכל הילדים (text = ההודעה עצמה).
+- stockout / stockin: פריט בחנות אזל / חזר למלאי (itemId).
 בשדות שלא רלוונטיים לפעולה החזר מחרוזת ריקה או 0.
+
+שאלות (כמה נקודות יש, מה נשאר לעשות היום, מה מחכה למסירה): בלי פעולות, ו-reply עם תשובה קצרה מתוך הנתונים בלבד. points = היתרה למימוש, done = בוצעה היום, locked = נעולה.
 
 מה להחזיר:
 - משפט אחד יכול לכלול כמה פעולות, וגם כמה ילדים ("תסמן לזיו שיעורי בית וסידור מיטה ותוסיף לו 5 נקודות"; "תוסיף לכולם 2 נקודות"). החזר את כולן לפי הסדר, mode="all", ו-reply ריק. "לו", "לה" ו"גם" מתייחסים לילד שהוזכר קודם.
@@ -72,11 +79,11 @@ const SCHEMA = {
     mode: { type: 'string', enum: ['all', 'choose'] },
     reply: { type: 'string' },
     actions: { type: 'array', items: {
-      type: 'object', additionalProperties: false, required: ['type', 'kidId', 'taskId', 'itemId', 'orderId', 'amount'],
+      type: 'object', additionalProperties: false, required: ['type', 'kidId', 'taskId', 'itemId', 'orderId', 'amount', 'text'],
       properties: {
-        type: { type: 'string', enum: ['task', 'grant', 'deduct', 'buy', 'deliver', 'timer', 'lock', 'unlock'] },
+        type: { type: 'string', enum: ['task', 'grant', 'deduct', 'buy', 'deliver', 'timer', 'lock', 'unlock', 'undo', 'cancel', 'homework', 'blessing', 'stockout', 'stockin'] },
         kidId: { type: 'string' }, taskId: { type: 'string' }, itemId: { type: 'string' }, orderId: { type: 'string' },
-        amount: { type: 'integer' },
+        amount: { type: 'integer' }, text: { type: 'string' },
       },
     } },
   },
@@ -108,12 +115,12 @@ export default {
     if (raw.length > MAX_BODY) return json({ error: 'too-big' }, 413);
     let body; try { body = JSON.parse(raw); } catch { return json({ error: 'bad' }, 400); }
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
-    if (!text || text.length > 200 || !Array.isArray(body.ctx?.kids) || !Array.isArray(body.ctx?.shop)) return json({ error: 'bad' }, 400);
+    if (!text || text.length > 300 || !Array.isArray(body.ctx?.kids) || !Array.isArray(body.ctx?.shop)) return json({ error: 'bad' }, 400);
 
     const day = new Date().toISOString().slice(0, 10);
     if (!(await env.USAGE.get(env.USAGE.idFromName(user.sub)).hit(day, DAILY_LIMIT))) return json({ error: 'limit' }, 429);
     try {
-      return json(await ask(text, { kids: body.ctx.kids, shop: body.ctx.shop }, env));
+      return json(await ask(text, { kids: body.ctx.kids, shop: body.ctx.shop, blessing: body.ctx.blessing, familyPoints: body.ctx.familyPoints }, env));
     } catch (err) {
       console.error('agent', err?.status, err?.message);
       return json({ error: 'ai' }, 502);

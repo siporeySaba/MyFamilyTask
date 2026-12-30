@@ -93,7 +93,8 @@ function createAgentCard(user) {
     interpret,
     execute: async a => {
       await runAction(familyId, a);
-      await refreshKid(a.kidId, a.type === 'task');
+      if (a.kidId) await refreshKid(a.kidId, a.type === 'task' || a.type === 'undo');
+      else state.family = await getFamilyMeta(familyId);
       draw(user);
     },
   });
