@@ -7,12 +7,14 @@ import { SHOP_ITEMS } from './shopCatalog.js';
 
 const headers = async () => ({ authorization: 'Bearer ' + await auth.currentUser.getIdToken() });
 
-// השרת עונה רק למשפחות מורשות; בכל מקרה אחר (כולל אתר בלי שרת) הכרטיס לא מוצג
-export async function agentEnabled() {
+// השרת עונה רק למשפחות מורשות; בכל מקרה אחר (כולל אתר בלי שרת) הכרטיס לא מוצג.
+// מחזיר { left, limit } – כמה פעולות נשארו היום – או null.
+export async function agentStatus() {
   try {
     const res = await fetch('/api/agent', { headers: await headers() });
-    return res.ok && (await res.json()).enabled === true;
-  } catch { return false; }
+    const data = res.ok ? await res.json() : null;
+    return data?.enabled === true ? { left: data.left, limit: data.limit } : null;
+  } catch { return null; }
 }
 
 export async function interpret(text, ctx) {

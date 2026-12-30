@@ -14,14 +14,21 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'c
 
 // מונה יומי לכל משתמש
 export class Usage extends DurableObject {
-  async hit(day, limit) {
+  async count(day) {
     const cur = (await this.ctx.storage.get('u')) || {};
-    const n = cur.day === day ? cur.n : 0;
-    if (n >= limit) return false;
+    return cur.day === day ? cur.n : 0;
+  }
+  // מחזיר כמה נשאר אחרי הפעולה הזו, או -1 אם המכסה נגמרה
+  async hit(day, limit) {
+    const n = await this.count(day);
+    if (n >= limit) return -1;
     await this.ctx.storage.put('u', { day, n: n + 1 });
-    return true;
+    return limit - n - 1;
   }
 }
+
+// היום לפי שעון ישראל, כדי שהמכסה תתחדש בחצות אצל המשפחה
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
 
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const part = s => JSON.parse(new TextDecoder().decode(b64(s)));
@@ -109,7 +116,8 @@ export default {
     const user = await verifyUser((req.headers.get('authorization') || '').replace(/^Bearer /, ''));
     if (!user) return json({ error: 'auth' }, 401);
     if (!env.ANTHROPIC_API_KEY || !allowed(user, env)) return json({ error: 'off' }, 403);
-    if (req.method === 'GET') return json({ enabled: true });
+    const usage = () => env.USAGE.get(env.USAGE.idFromName(user.sub));
+    if (req.method === 'GET') return json({ enabled: true, limit: DAILY_LIMIT, left: Math.max(0, DAILY_LIMIT - await usage().count(today())) });
 
     const raw = await req.text();
     if (raw.length > MAX_BODY) return json({ error: 'too-big' }, 413);
@@ -117,10 +125,10 @@ export default {
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     if (!text || text.length > 300 || !Array.isArray(body.ctx?.kids) || !Array.isArray(body.ctx?.shop)) return json({ error: 'bad' }, 400);
 
-    const day = new Date().toISOString().slice(0, 10);
-    if (!(await env.USAGE.get(env.USAGE.idFromName(user.sub)).hit(day, DAILY_LIMIT))) return json({ error: 'limit' }, 429);
+    const left = await usage().hit(today(), DAILY_LIMIT);
+    if (left < 0) return json({ error: 'limit' }, 429);
     try {
-      return json(await ask(text, { kids: body.ctx.kids, shop: body.ctx.shop, blessing: body.ctx.blessing, familyPoints: body.ctx.familyPoints }, env));
+      return json({ left, ...await ask(text, { kids: body.ctx.kids, shop: body.ctx.shop, blessing: body.ctx.blessing, familyPoints: body.ctx.familyPoints }, env) });
     } catch (err) {
       console.error('agent', err?.status, err?.message);
       return json({ error: 'ai' }, 502);

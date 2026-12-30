@@ -661,3 +661,18 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 /* ����� ��� ���� (������/�� ����) */
 .plan-banner { background: #fff6dd; border: 1px solid #f0d58a; color: #7a5b00; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: 700; text-align: center; }
 .plan-banner.expired { background: #fdeaea; border-color: #f1b5b5; color: #a12b2b; }
+
+/* עוזר הפקודות: תקתוקי ותיבת כתיבה */
+.tk-ask-hero { text-align: center; margin-bottom: 16px; }
+.tk-ask-hero img { display: block; margin: 0 auto 4px; width: 96px; height: 96px; object-fit: contain; }
+.tk-ask-hero h3 { font-size: 1.6rem; font-weight: 700; margin: 0 0 4px; }
+.tk-ask-hero p { margin: 0; color: var(--muted); }
+.tk-composer { background: #fff; border: 1.5px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 12px 14px 10px; }
+.tk-composer:focus-within { border-color: var(--primary); }
+.tk-composer textarea { width: 100%; border: 0; background: transparent; resize: none; padding: 4px; margin: 0; font: inherit; font-size: 1.05rem; line-height: 1.5; box-shadow: none; }
+.tk-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tk-composer-bar span { font-size: .85rem; color: var(--muted); }
+.tk-send { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--primary); color: #fff; font-size: 1.4rem; font-weight: 800; }
+.tk-send:disabled { opacity: .5; cursor: default; }
+.tk-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.tk-chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: .9rem; }

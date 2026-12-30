@@ -29,6 +29,7 @@ async function execute(a) {
 
 mountAgent(document.getElementById('agent'), {
   getContext, execute, interpret: parse,
-  examples: ['תסמן לזיו שיעורי בית', 'תוסיף 20 נקודות לדוד', 'תוריד למשה ביצת קינדר', 'תסמן לדוד לטוס לחלל'],
+  quota: { left: 30, limit: 30 },
+  chips: ['תסמן לזיו שיעורי בית', 'תוסיף 20 נקודות לדוד', 'תוריד למשה ביצת קינדר', 'תסמן לדוד לטוס לחלל'].map(t => ({ label: t, text: t, run: true })),
 });
 draw();

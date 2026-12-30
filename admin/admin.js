@@ -10,7 +10,7 @@ import { taskTimeState, deadlineMin, nowMin, fromMin } from '../js/taskTimer.js'
 import { getCatalogTask } from '../js/taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from '../js/shopCatalog.js';
 import { mountAgent } from '../js/agent.js';
-import { agentEnabled, agentContext, interpret, runAction } from '../js/agentAdmin.js';
+import { agentStatus, agentContext, interpret, runAction } from '../js/agentAdmin.js';
 
 const app = document.getElementById('app');
 app.innerHTML = '<p style="text-align:center; margin-top:60px;">טוען...</p>';
@@ -82,15 +82,26 @@ async function render(user) {
   if (family && !family.refCode) family.refCode = await ensureRefCode(familyId).catch(() => undefined);
   draw(user);
   showPlanPopup(family);
-  agentEnabled().then(on => { if (on) { agentCard = createAgentCard(user); draw(user); } });
+  agentStatus().then(quota => { if (quota) { agentCard = createAgentCard(user, quota); draw(user); } });
 }
 
-function createAgentCard(user) {
-  const el = document.createElement('div');
-  el.className = 'card';
-  mountAgent(el, {
+function createAgentCard(user, quota) {
+  const el = document.createElement('details');
+  el.className = 'card kid-panel adm';
+  el.dataset.id = 'agent';
+  el.innerHTML = '<summary><span class="kid-title">💬 תנו לתקתוקי לעבוד בשבילכם</span></summary><div></div>';
+  const first = state.kids[0]?.name || '';
+  mountAgent(el.lastElementChild, {
     getContext: () => agentContext(state),
     interpret,
+    quota,
+    chips: [
+      { label: '✓ סימון משימה', text: `תסמן ל${first} ` },
+      { label: '⏱️ טיימר', text: `תפעיל ל${first} טיימר 10 דקות על ` },
+      { label: '⭐ נקודות', text: `תוסיף 5 נקודות ל${first}` },
+      { label: '📚 שיעורי בית', text: `תרשום ל${first} שיעורי בית: ` },
+      { label: '🛍️ חנות', text: `תן ל${first} ` },
+    ],
     execute: async a => {
       await runAction(familyId, a);
       if (a.kidId) await refreshKid(a.kidId, a.type === 'task' || a.type === 'undo');

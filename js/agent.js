@@ -93,17 +93,31 @@ export function plan(actions, ctx) {
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function mountAgent(el, { getContext, interpret, execute, examples = [] }) {
+const mascot = new URL('../assets/taktuki/s/wave.png', import.meta.url).href;
+
+// chips: [{label, text, run}] – לחיצה ממלאת את התיבה; run גם שולחת. quota: {left, limit} להצגת מה שנשאר היום.
+export function mountAgent(el, { getContext, interpret, execute, chips = [], quota = null }) {
   el.innerHTML = `
-    <h2>💬 תנו לתקתוקי לעבוד במקומכם</h2>
-    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון וביטול, טיימר, שיעורי בית, נקודות וחנות, באישור אחד. אפשר גם לשאול "כמה נקודות יש לדני?".</p>
-    <form style="display:flex; flex-wrap:wrap; gap:8px;">
-      <input type="text" aria-label="מה לעשות" maxlength="300" placeholder="למשל: תסמן לזיו שיעורי בית" style="flex:1; min-width:200px;">
-      <button class="btn" type="submit">שליחה</button>
+    <div class="tk-ask-hero">
+      <img src="${mascot}" alt="" width="96" height="96">
+      <h3>מה נעשה היום?</h3>
+      <p>כתבו במשפט אחד, ותקתוקי יסדר את זה.</p>
+    </div>
+    <form class="tk-composer">
+      <textarea aria-label="מה לעשות" maxlength="300" rows="3" enterkeyhint="send" placeholder="למשל: תסמן לזיו שיעורי בית ותוסיף לו 5 נקודות"></textarea>
+      <div class="tk-composer-bar">
+        <span data-quota aria-live="polite"></span>
+        <button type="submit" class="tk-send" aria-label="שליחה">↑</button>
+      </div>
     </form>
-    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">${examples.map(x => `<button type="button" class="chip-btn" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div class="tk-chips">${chips.map((c, i) => `<button type="button" class="tk-chip" data-chip="${i}">${esc(c.label)}</button>`).join('')}</div>
     <div role="status" aria-live="polite" data-out></div>`;
-  const form = el.querySelector('form'), input = el.querySelector('input'), send = form.querySelector('button'), out = el.querySelector('[data-out]');
+  const form = el.querySelector('form'), input = el.querySelector('textarea'), send = el.querySelector('.tk-send'), out = el.querySelector('[data-out]');
+  const showQuota = () => {
+    el.querySelector('[data-quota]').textContent = !quota || !Number.isInteger(quota.left) ? ''
+      : quota.left > 0 ? `נשארו ${quota.left} מתוך ${quota.limit} פעולות היום` : 'נגמרו הפעולות להיום. מחר תקתוקי חוזר.';
+  };
+  showQuota();
   const box = html => { out.innerHTML = `<div style="margin-top:12px; padding:12px; border:2px solid var(--primary-soft); border-radius:16px;">${html}</div>`; };
   const say = text => box(`<p style="margin:0">${esc(text)}</p>`);
   const buttons = list => `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">${list}</div>`;
@@ -148,7 +162,8 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
     if (!text.trim() || send.disabled) return;
     send.disabled = true; say('רגע, חושב...');
     try {
-      const { mode, actions = [], reply = '' } = await interpret(text.trim(), getContext());
+      const { mode, actions = [], reply = '', left } = await interpret(text.trim(), getContext());
+      if (quota && Number.isInteger(left)) { quota.left = left; showQuota(); }
       const ctx = getContext();
       if (actions.length > 1) {
         if (mode === 'choose') {
@@ -168,9 +183,16 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       return confirmAction(ok[0]);
     } catch (err) {
       console.error(err);
-      say(err.message === 'limit' ? 'הגעתם ל-30 הפעולות של היום. אפשר להמשיך ידנית, ומחר תקתוקי חוזר.' : 'העוזר לא זמין כרגע. אפשר לבצע את הפעולה ידנית.');
+      if (err.message === 'limit' && quota) { quota.left = 0; showQuota(); }
+      say(err.message === 'limit' ? 'הגעתם לכל הפעולות של היום. אפשר להמשיך ידנית, ומחר תקתוקי חוזר.' : 'העוזר לא זמין כרגע. אפשר לבצע את הפעולה ידנית.');
     } finally { send.disabled = false; }
   }
   form.onsubmit = e => { e.preventDefault(); run(input.value); };
-  el.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { input.value = b.dataset.ex; run(input.value); });
+  // Enter שולח (Shift+Enter לשורה חדשה)
+  input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(input.value); } };
+  el.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
+    const c = chips[b.dataset.chip];
+    input.value = c.text; input.focus();
+    if (c.run) run(input.value);
+  });
 }
