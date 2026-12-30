@@ -50,6 +50,9 @@ const SYSTEM = `אתה מתרגם בקשה של הורה באפליקציית מ
 
 סוגי פעולה:
 - task: סימון משימה כבוצעה (kidId, taskId). "שיעורי בית" הם משימה.
+- timer: הפעלת טיימר על משימה: הילד צריך לבצע אותה בתוך זמן (kidId, taskId, amount = דקות; "רבע שעה"=15, "חצי שעה"=30). אם לא נאמר זמן amount=0, וההורה ישלים בכרטיס. זה לא סימון כבוצעה.
+- lock: נעילת משימה להיום (kidId, taskId).
+- unlock: פתיחה/שחרור של משימה נעולה (kidId, taskId).
 - grant: הוספת נקודות (kidId, amount).
 - deduct: הורדת נקודות (kidId, amount).
 - buy: הילד מקבל עכשיו הפתעה מהחנות תמורת נקודות (kidId, itemId).
@@ -71,7 +74,7 @@ const SCHEMA = {
     actions: { type: 'array', items: {
       type: 'object', additionalProperties: false, required: ['type', 'kidId', 'taskId', 'itemId', 'orderId', 'amount'],
       properties: {
-        type: { type: 'string', enum: ['task', 'grant', 'deduct', 'buy', 'deliver'] },
+        type: { type: 'string', enum: ['task', 'grant', 'deduct', 'buy', 'deliver', 'timer', 'lock', 'unlock'] },
         kidId: { type: 'string' }, taskId: { type: 'string' }, itemId: { type: 'string' }, orderId: { type: 'string' },
         amount: { type: 'integer' },
       },

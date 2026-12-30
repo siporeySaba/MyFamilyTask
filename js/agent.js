@@ -3,7 +3,8 @@
 // ה-AI רק מציע. כל פעולה נבדקת כאן מול הנתונים, ומבוצעת בהרשאות ההורה המחובר.
 //
 // ctx: { kids:[{id, name, points, tasks:[{id, name, done}], pending:[{id, itemId}]}], shop:[{id, name, emoji, cost, out}] }
-// action: { type:'task'|'grant'|'deduct'|'buy'|'deliver', kidId, taskId?, amount?, itemId?, orderId? }
+// action: { type:'task'|'grant'|'deduct'|'buy'|'deliver'|'timer'|'lock'|'unlock', kidId, taskId?, amount?, itemId?, orderId? }
+// ב-timer ה-amount הוא דקות; 0 = לא נאמרו, וההורה משלים אותן בכרטיס האישור.
 
 // מחזיר את הסיבה שאי אפשר לבצע, או null אם הפעולה תקינה
 export function problem(a, ctx) {
@@ -14,6 +15,12 @@ export function problem(a, ctx) {
     const t = kid.tasks.find(x => x.id === a.taskId);
     if (!t) return `המשימה לא משויכת ל${kid.name}.`;
     return t.done ? `"${t.name}" כבר מסומנת היום.` : null;
+  }
+  if (a.type === 'timer' || a.type === 'lock' || a.type === 'unlock') {
+    const t = kid.tasks.find(x => x.id === a.taskId);
+    if (!t) return `המשימה לא משויכת ל${kid.name}.`;
+    if (t.done) return `"${t.name}" כבר מסומנת היום.`;
+    return a.type === 'timer' && a.amount && !(a.amount >= 1 && a.amount <= 600) ? 'טיימר אפשר להפעיל ל-1 עד 600 דקות.' : null;
   }
   if (a.type === 'grant' || a.type === 'deduct') {
     if (!Number.isInteger(a.amount) || a.amount < 1 || a.amount > 1000) return 'כמות הנקודות צריכה להיות בין 1 ל-1000.';
@@ -32,6 +39,10 @@ export function describe(a, ctx) {
   const kid = ctx.kids.find(k => k.id === a.kidId);
   const item = ctx.shop.find(i => i.id === a.itemId);
   if (a.type === 'task') return `לסמן ל${kid.name} ש"${kid.tasks.find(t => t.id === a.taskId).name}" בוצעה?`;
+  const task = () => kid.tasks.find(t => t.id === a.taskId).name;
+  if (a.type === 'timer') return a.amount ? `להפעיל ל${kid.name} טיימר של ${a.amount} דקות על "${task()}"?` : `להפעיל ל${kid.name} טיימר על "${task()}"?`;
+  if (a.type === 'lock') return `לנעול ל${kid.name} את "${task()}" להיום?`;
+  if (a.type === 'unlock') return `לפתוח ל${kid.name} את "${task()}" להיום?`;
   if (a.type === 'grant') return `להוסיף ל${kid.name} ${a.amount} נקודות? (יהיו ${kid.points + a.amount})`;
   if (a.type === 'deduct') return `להוריד ל${kid.name} ${a.amount} נקודות? (יישארו ${kid.points - a.amount})`;
   if (a.type === 'buy') return `לתת ל${kid.name} ${item.emoji} ${item.name} תמורת ${item.cost} נקודות? (יישארו ${kid.points - item.cost})`;
@@ -61,7 +72,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export function mountAgent(el, { getContext, interpret, execute, examples = [] }) {
   el.innerHTML = `
     <h2>💬 תנו לתקתוקי לעבוד במקומכם</h2>
-    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון משימה, נקודות או הפתעה מהחנות, באישור אחד.</p>
+    <p style="color:var(--muted); margin-top:0;">כותבים במשפט אחד מה צריך, ותקתוקי מוצא את הילד והמשימה. <b style="color:var(--text)">בלי לפתוח כרטיסים ובלי לחפש כפתורים:</b> סימון משימה, טיימר ונעילה, נקודות או הפתעה מהחנות, באישור אחד.</p>
     <form style="display:flex; flex-wrap:wrap; gap:8px;">
       <input type="text" aria-label="מה לעשות" maxlength="200" placeholder="למשל: תסמן לזיו שיעורי בית" style="flex:1; min-width:200px;">
       <button class="btn" type="submit">שליחה</button>
@@ -85,15 +96,17 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       catch (err) { console.error(err); say('השמירה נכשלה. נסו שוב.'); }
     };
   }
+  const needsMin = a => a.type === 'timer' && !a.amount;
   // כמה פעולות: רשימת סימון. preset=false כשמדובר בחלופות, וההורה מסמן מה שהתכוון
   function pickActions(title, ok, lines, skipped, preset) {
-    box(`<p style="margin:0 0 6px; font-weight:700">${esc(title)}</p>${lines.map((l, i) => `<label style="display:flex; gap:10px; align-items:center; padding:6px 0; cursor:pointer;"><input type="checkbox" data-pick="${i}" ${preset ? 'checked' : ''} style="width:22px; height:22px; flex:none; accent-color:var(--primary);"><span>${esc(l)}</span></label>`).join('')}${skipped.length ? `<p style="margin:8px 0 0; color:var(--muted)">לא יבוצע: ${skipped.map(esc).join(' ')}</p>` : ''}${buttons('<button class="btn" data-ok>אישור ✓</button><button class="btn ghost" data-no>ביטול</button>')}`);
+    box(`<p style="margin:0 0 6px; font-weight:700">${esc(title)}</p>${lines.map((l, i) => `<label style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:6px 0; cursor:pointer;"><input type="checkbox" data-pick="${i}" ${preset ? 'checked' : ''} style="width:22px; height:22px; flex:none; accent-color:var(--primary);"><span style="flex:1; min-width:160px">${esc(l)}</span>${needsMin(ok[i]) ? `<input type="number" data-min="${i}" min="1" max="600" inputmode="numeric" placeholder="כמה דקות?" aria-label="כמה דקות" style="width:150px; flex:none; margin-inline-start:32px;">` : ''}</label>`).join('')}${skipped.length ? `<p style="margin:8px 0 0; color:var(--muted)">לא יבוצע: ${skipped.map(esc).join(' ')}</p>` : ''}${buttons('<button class="btn" data-ok>אישור ✓</button><button class="btn ghost" data-no>ביטול</button>')}`);
     const picks = [...out.querySelectorAll('[data-pick]')], okBtn = out.querySelector('[data-ok]');
-    const sync = () => { const n = picks.filter(p => p.checked).length; okBtn.disabled = !n; okBtn.textContent = n > 1 ? `אישור ${n} פעולות ✓` : 'אישור ✓'; };
-    picks.forEach(p => p.onchange = sync); sync();
+    const mins = i => Math.floor(Number(out.querySelector(`[data-min="${i}"]`)?.value));
+    const sync = () => { const n = picks.filter(p => p.checked).length; okBtn.disabled = !n || picks.some((p, i) => p.checked && needsMin(ok[i]) && !(mins(i) >= 1 && mins(i) <= 600)); okBtn.textContent = n > 1 ? `אישור ${n} פעולות ✓` : 'אישור ✓'; };
+    picks.forEach(p => p.onchange = sync); out.querySelectorAll('[data-min]').forEach(m => m.oninput = sync); sync();
     out.querySelector('[data-no]').onclick = () => say('בוטל. לא שונה כלום.');
     okBtn.onclick = async () => {
-      const chosen = ok.filter((_, i) => picks[i].checked);
+      const chosen = ok.map((a, i) => needsMin(a) ? { ...a, amount: mins(i) } : a).filter((_, i) => picks[i].checked);
       okBtn.disabled = true;
       let done = 0;
       try {
@@ -127,6 +140,7 @@ export function mountAgent(el, { getContext, interpret, execute, examples = [] }
       }
       const ok = actions.filter(a => !problem(a, ctx));
       if (!ok.length) return say(actions.length ? problem(actions[0], ctx) : reply || 'לא הבנתי. נסו לנסח אחרת.');
+      if (needsMin(ok[0])) return pickActions('כמה דקות?', ok, [describe(ok[0], ctx).replace('?', '')], [], true);
       return confirmAction(ok[0]);
     } catch (err) {
       console.error(err);

@@ -1,6 +1,7 @@
 // חיבור עוזר הפקודות למסך הניהול: איסוף הנתונים, קריאה לשרת וביצוע דרך db.js.
 import { auth } from './firebaseInit.js';
-import { pointsOf, toggleTask, grantPoints, redeemPoints, buyItem, setOrderStatus } from './db.js';
+import { pointsOf, toggleTask, grantPoints, redeemPoints, buyItem, setOrderStatus, unlockTask } from './db.js';
+import { fromMin, nowMin } from './taskTimer.js';
 import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS } from './shopCatalog.js';
 
@@ -37,6 +38,10 @@ export function agentContext({ family, kids, days }) {
 
 export async function runAction(familyId, a) {
   if (a.type === 'task') return toggleTask(familyId, a.kidId, a.taskId, true, undefined, { byParent: true });
+  // כמו הכפתורים בכרטיס הילד: טיימר = שעת יעד חדשה להיום, נעילה = שעת יעד עכשיו
+  if (a.type === 'timer') return unlockTask(familyId, a.kidId, a.taskId, fromMin(Math.ceil(nowMin()) + a.amount));
+  if (a.type === 'lock') return unlockTask(familyId, a.kidId, a.taskId, fromMin(Math.floor(nowMin())));
+  if (a.type === 'unlock') return unlockTask(familyId, a.kidId, a.taskId, 'open');
   if (a.type === 'grant') return grantPoints(familyId, a.kidId, a.amount);
   if (a.type === 'deduct') return redeemPoints(familyId, a.kidId, a.amount);
   if (a.type === 'deliver') return setOrderStatus(familyId, a.kidId, a.orderId, 'delivered');
