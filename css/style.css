@@ -676,3 +676,23 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .tk-send:disabled { opacity: .5; cursor: default; }
 .tk-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 .tk-chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: .9rem; }
+
+/* הדוח השבועי */
+.rep-range { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.rep-title { margin: 0 0 12px; }
+.rep-tiles { display: flex; gap: 8px; margin: 8px 0; }
+.rep-tile { flex: 1; text-align: center; background: var(--bg, #fff7ea); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; }
+.rep-tile b { display: block; font-size: 1.5rem; }
+.rep-tile span { font-size: .8rem; color: var(--muted); }
+.rep-kid { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; break-inside: avoid; }
+.rep-kid h4 { margin: 0 0 4px; font-size: 1.15rem; }
+.rep-kid p { margin: 4px 0; }
+.rep-kid ul { margin: 4px 0; padding-inline-start: 20px; }
+.rep-sub { font-weight: 700; }
+.rep-print { margin-top: 14px; }
+@media print {
+  body.printing-report * { visibility: hidden; }
+  body.printing-report .report, body.printing-report .report * { visibility: visible; }
+  body.printing-report .report { position: absolute; top: 0; right: 0; left: 0; margin: 0; box-shadow: none; }
+  body.printing-report .report > summary, body.printing-report .rep-print { display: none; }
+}

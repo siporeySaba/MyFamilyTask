@@ -417,13 +417,16 @@ export async function removePoints(familyId, kidId, amount) {
 
 // ההורה מנכה ממונה #2 (redeemable) רק את עלות התגמול שהילד בחר - לא את כל היתרה.
 // lifetime ו-daily לא נוגעים. מחזיר את הסכום שנוכה בפועל (לא יותר מהיתרה).
+// יומן קצר של נקודות שההורה הוסיף או הוריד ידנית, בשביל הדוח השבועי (קניות בחנות נשמרות ב-shopOrders)
+const addLog = (kid, type, amount) => [...(kid?.pointsLog || []), { type, amount, at: Date.now() }].slice(-100);
+
 export async function redeemPoints(familyId, kidId, amount) {
   const kidRef = doc(db, 'families', familyId, 'kids', kidId);
   return runTransaction(db, async tx => {
     const snap = await tx.get(kidRef);
     const p = rolledPoints(snap.data()?.points, todayStr());
     const deduct = Math.min(Math.max(0, Math.floor(Number(amount) || 0)), p.redeemable);
-    tx.update(kidRef, { points: { ...p, redeemable: p.redeemable - deduct } });
+    tx.update(kidRef, { points: { ...p, redeemable: p.redeemable - deduct }, ...(deduct ? { pointsLog: addLog(snap.data(), 'redeem', deduct) } : {}) });
     return deduct;
   });
 }
@@ -485,7 +488,7 @@ export async function grantPoints(familyId, kidId, amount) {
     if (!snap.exists()) throw new Error('kid not found');
     const p = rolledPoints(snap.data().points, todayStr());
     const points = { ...p, redeemable: p.redeemable + add, lifetime: p.lifetime + add };
-    tx.update(kidRef, { points });
+    tx.update(kidRef, { points, ...(add ? { pointsLog: addLog(snap.data(), 'grant', add) } : {}) });
     return points;
   });
 }
@@ -499,6 +502,10 @@ export async function getRecentDays(familyId, kidId, n = 7) {
   }
   const days = await Promise.all(dates.map(date => getDay(familyId, kidId, date)));
   return dates.map((date, i) => ({ date, ...days[i] }));
+}
+
+export async function getDays(familyId, kidId, dates) {
+  return Promise.all(dates.map(date => getDay(familyId, kidId, date)));
 }
 
 // ---------- מונה משפחתי ----------

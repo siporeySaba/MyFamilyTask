@@ -1,5 +1,6 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDeviceNotice } from '../js/auth.js';
-import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal, ensureRefCode } from '../js/db.js';
+import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal, ensureRefCode, getDays } from '../js/db.js';
+import { reportDates, kidReport } from '../js/report.js';
 import { referralCardHtml, shareText } from '../js/referral.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml, showPlanPopup } from '../js/plan.js';
@@ -83,6 +84,67 @@ async function render(user) {
   draw(user);
   showPlanPopup(family);
   agentStatus().then(quota => { if (quota) { agentCard = createAgentCard(user, quota); draw(user); } });
+}
+
+// הדוח נטען רק כשפותחים אותו (7 קריאות לכל ילד), ונשאר בזיכרון עד סוף השבוע
+let reportCard;
+function mountReport() {
+  const slot = document.getElementById('report-slot');
+  if (!slot || !state.kids.length) return;
+  const dates = reportDates();
+  if (reportCard?.dataset.week !== dates[0]) reportCard = createReportCard(dates);
+  slot.replaceWith(reportCard);
+}
+
+const shortDate = s => new Date(s + 'T12:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+
+function createReportCard(dates) {
+  const el = document.createElement('details');
+  el.className = 'card kid-panel adm report';
+  el.dataset.id = 'report';
+  el.dataset.week = dates[0];
+  el.innerHTML = `<summary><span class="kid-title">📋 הדוח השבועי<small class="rep-range">${shortDate(dates[0])} עד ${shortDate(dates[6])}</small></span></summary><div></div>`;
+  const body = el.lastElementChild;
+  let loaded = false;
+  el.addEventListener('toggle', async () => {
+    if (!el.open || loaded) return;
+    loaded = true;
+    body.innerHTML = '<p>מכין את הדוח...</p>';
+    try {
+      const reports = await Promise.all(state.kids.map(async k => kidReport(await getKid(familyId, k.id), await getDays(familyId, k.id, dates), dates)));
+      body.innerHTML = reportHtml(reports, dates);
+      body.querySelector('[data-print]').addEventListener('click', () => {
+        document.body.classList.add('printing-report');
+        window.addEventListener('afterprint', () => document.body.classList.remove('printing-report'), { once: true });
+        window.print();
+      });
+    } catch (err) {
+      console.error(err);
+      loaded = false;
+      body.innerHTML = '<p>הדוח לא נטען. סגרו ופתחו שוב.</p>';
+    }
+  });
+  return el;
+}
+
+function reportHtml(reports, dates) {
+  const total = f => reports.reduce((n, r) => n + r[f], 0);
+  const tile = (n, label) => `<div class="rep-tile"><b>${n}</b><span>${label}</span></div>`;
+  const line = (label, n) => n ? `<li>${label}: <b>${n}</b></li>` : '';
+  return `
+    <h3 class="rep-title">${esc(state.family?.name || 'המשפחה שלנו')} · ${shortDate(dates[0])} עד ${shortDate(dates[6])}</h3>
+    <div class="rep-tiles">${tile(total('done'), 'משימות בוצעו')}${tile(total('earned'), 'נקודות נצברו')}${tile(total('spent'), 'נקודות נוצלו')}</div>
+    ${reports.map(r => `
+      <section class="rep-kid">
+        <h4>${esc(r.name)}</h4>
+        ${r.activeDays ? `<p>${r.done} משימות ב-${r.activeDays} ימים פעילים (${r.percent}%)</p>` : '<p>לא סומנה אף משימה בשבוע הזה.</p>'}
+        <div class="rep-tiles">${tile(r.earned, 'צבר')}${tile(r.spent, 'הוציא')}</div>
+        <ul>${line('ממשימות', r.fromTasks)}${line('בונוסים על משימות', r.bonus)}${line('בונוס מההורים', r.granted)}${line('מימוש או הורדה ידנית', r.redeemed)}
+          ${r.bought.map(b => `<li>קנה ${esc(b.name)}: <b>${b.cost}</b></li>`).join('')}</ul>
+        ${r.hard.length ? `<p class="rep-sub">מה היה מאתגר</p><ul>${r.hard.map(h => `<li>${esc(h.name)}: ${h.done} מתוך ${r.activeDays}</li>`).join('')}</ul>`
+          : r.activeDays ? '<p class="rep-sub">כל המשימות בוצעו בכל הימים הפעילים. כל הכבוד!</p>' : ''}
+      </section>`).join('')}
+    <button type="button" class="btn rep-print" data-print>🖨️ הדפסה / שמירה כ-PDF</button>`;
 }
 
 function createAgentCard(user, quota) {
@@ -256,6 +318,7 @@ function draw(user) {
     ${planBannerHtml(family)}
     ${tipCardHtml(family)}
     <div id="agent-slot"></div>
+    <div id="report-slot"></div>
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
     ${goalCardHtml(family)}
@@ -292,6 +355,9 @@ function draw(user) {
     </nav>
     ${footHtml()}
   `;
+
+  mountReport();
+
 
   if (agentCard) document.getElementById('agent-slot').replaceWith(agentCard);
   window.scrollTo(0, scrollY);
