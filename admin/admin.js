@@ -149,6 +149,38 @@ function reportHtml(reports, dates) {
     <button type="button" class="btn rep-print" data-print>🖨️ הדפסה / שמירה כ-PDF</button>`;
 }
 
+function voiceCardHtml(family) {
+  const hour = family?.remindHour ?? 19;
+  return `
+    <div class="card">
+      <h2>🔊 הקול של תקתוקי</h2>
+      <label style="display:flex; gap:10px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="voice-on" ${family?.voiceOff ? '' : 'checked'} style="width:22px; height:22px; flex:none;">
+        <span>תקתוקי מדבר במסך הילדים</span>
+      </label>
+      <label for="remind-hour" style="display:block; margin-top:12px;">תזכורת ערב על משימות שלא סומנו</label>
+      <select id="remind-hour" style="max-width:220px;">
+        <option value="0" ${hour ? '' : 'selected'}>בלי תזכורת</option>
+        ${[14, 15, 16, 17, 18, 19, 20, 21, 22].map(h => `<option value="${h}" ${h === hour ? 'selected' : ''}>משעה ${h}:00</option>`).join('')}
+      </select>
+      <p id="voice-msg" role="status" style="color:#c0392b; margin:6px 0 0;"></p>
+    </div>`;
+}
+
+function bindVoice() {
+  const save = async patch => {
+    const msg = document.getElementById('voice-msg');
+    try {
+      await updateFamilyMeta(familyId, patch);
+      state.family = { ...state.family, ...patch };
+      msg.textContent = '';
+      tkToast('נשמר!');
+    } catch (err) { console.error(err); msg.textContent = 'לא נשמר. בדקו את האינטרנט ונסו שוב.'; }
+  };
+  document.getElementById('voice-on')?.addEventListener('change', e => save({ voiceOff: !e.target.checked }));
+  document.getElementById('remind-hour')?.addEventListener('change', e => save({ remindHour: Number(e.target.value) }));
+}
+
 // כל לחיצה מביאה את המשפט הבא ושומרת אותו, כמו הקלדה
 let blessingIdx = Math.floor(Math.random() * BLESSINGS.length);
 function bindBlessingIdea() {
@@ -345,6 +377,8 @@ function draw(user) {
 
     ${goalCardHtml(family)}
 
+    ${voiceCardHtml(family)}
+
     ${devicesCardHtml(family)}
 
     ${referralCardHtml(family?.refCode)}
@@ -377,6 +411,7 @@ function draw(user) {
   addHelp(app);
   welcomeOnce();
   bindBlessingIdea();
+  bindVoice();
   window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
 

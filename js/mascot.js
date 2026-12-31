@@ -9,6 +9,7 @@ const CHEERS = ['תיקתקתי!', 'כל הכבוד!', 'יפה מאוד!', 'אי
 export const pickCheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
 
 export const EVENING_MSG = 'יש לך עדיין משימות שלא סימנת, לא חבל?';
+export const MORNING_MSG = 'בוקר טוב! מה מתחילים?';
 export const ALL_DONE_MSG = 'וואו, סיימת את כל המשימות! איזה כיף לראות!';
 
 // ההקלטה של כל משפט: assets/help/k-<id>.mp3. המפתח הוא המשפט בלי אימוג'י.
@@ -19,16 +20,18 @@ const VOICE = {
   'הזמן למשימה הזאת נגמר אפשר לבקש מאבא או אמא לפתוח': 'locked',
   'המנוי הסתיים, ולכן אני לא יכול לשמור. ספרו להורים': 'expired', 'אופס, לא נשמר. בדקו את האינטרנט': 'offline',
   'יש לך מה לקנות! מה נבחר?': 'shop', 'אוספים נקודות וקונים הפתעה!': 'save',
-  [EVENING_MSG]: 'evening', [ALL_DONE_MSG]: 'alldone',
+  [EVENING_MSG]: 'evening', [ALL_DONE_MSG]: 'alldone', [MORNING_MSG]: 'morning',
 };
 const voiceOf = text => String(text).startsWith('⚡') ? 'early'
   : VOICE[String(text).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim()];
 
-let audio = null, lastText = '';
+let audio = null, lastText = '', voiceOn = true;
+// ההורים יכולים לכבות את הקול ממסך הניהול
+export function setVoice(on) { voiceOn = on; if (!on) audio?.pause(); }
 export function speak(text) {
   const id = voiceOf(text);
   audio?.pause();
-  if (!id) return;
+  if (!id || !voiceOn) return;
   audio = new Audio(new URL(`../assets/help/k-${id}.mp3`, import.meta.url).href);
   audio.play().catch(() => {}); // דפדפן שחוסם ניגון: הטקסט עדיין בבועה
 }

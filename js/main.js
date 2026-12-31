@@ -3,9 +3,10 @@ import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import { FAMILY_GOAL, familyGoalState } from './familyGoal.js';
 import { planStatus } from './plan.js';
-import { mountMascot, unmountMascot, say, speak, pickCheer, preloadMascot, EVENING_MSG, ALL_DONE_MSG } from './mascot.js';
+import { mountMascot, unmountMascot, say, speak, pickCheer, preloadMascot, setVoice, EVENING_MSG, ALL_DONE_MSG, MORNING_MSG } from './mascot.js';
 
-const EVENING_HOUR = 19; // מהשעה הזאת תקתוקי מזכיר משימות שלא סומנו
+const EVENING_HOUR = 19; // ברירת המחדל לתזכורת הערב; ההורים משנים ב-remindHour (0 = בלי תזכורת)
+const MORNING_UNTIL = 9;  // עד השעה הזאת תקתוקי מברך בבוקר טוב
 
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
@@ -204,6 +205,7 @@ async function showKidSelect() {
       </aside>
     `;
     preloadMascot();
+    setVoice(!family?.voiceOff);
     mountMascot('wave', 'היי! מי משחק היום?', 3600,
       matchMedia('(min-width: 700px)').matches ? app.querySelector('.saba-dock') : null);
     app.querySelectorAll('.kid-card').forEach(el => {
@@ -220,12 +222,14 @@ async function showTasks(kidId) {
   resetIdle();
   app.innerHTML = loadingHtml();
   stopWatching();
-  let kid, day, points;
+  let kid, day, points, family;
   let onDayChange = () => {};
   try {
     // קריאה אחת למסמך הילד; מסמך היום נטען בהאזנה (קריאה אחת, ואחר כך רק כשההורה משנה משהו)
     const dayDate = todayStr();
-    [kid, day] = await Promise.all([
+    [family, kid, day] = await Promise.all([
+      // מהמטמון של מסך הבחירה, בשביל הגדרות הקול
+      cached('family', 2 * 60 * 1000, () => getFamilyMeta(currentFamilyId)).catch(() => null),
       getKid(currentFamilyId, kidId),
       new Promise((resolve, reject) => {
         let first = true;
@@ -281,9 +285,14 @@ async function showTasks(kidId) {
   `;
 
   const openLeft = taskIds.some(t => !completed[t.taskId] && taskTimeState(t, { completed, unlocked: day.unlocked || {} }).state !== 'locked');
-  if (openLeft && new Date().getHours() >= EVENING_HOUR) {
+  setVoice(!family?.voiceOff);
+  const hour = new Date().getHours(), remind = family?.remindHour ?? EVENING_HOUR;
+  if (openLeft && remind && hour >= remind) {
     mountMascot('message', EVENING_MSG, 6000);
     speak(EVENING_MSG);
+  } else if (openLeft && hour >= 5 && hour < MORNING_UNTIL) {
+    mountMascot('wave', MORNING_MSG, 5000);
+    speak(MORNING_MSG);
   } else mountMascot('idle', points.daily > 0 ? 'ממשיכים! איזו משימה עכשיו?' : 'קדימה, בואו נתחיל! איזו משימה קודם?', 3600);
   const hurried = new Set();
   const updateProgress = () => {
