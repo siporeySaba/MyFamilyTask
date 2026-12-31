@@ -363,7 +363,6 @@ function draw(user) {
     ${planBannerHtml(family)}
     <div id="agent-slot"></div>
     ${tipCardHtml(family)}
-    <div id="report-slot"></div>
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
     ${stockHtml(outOfStock)}
@@ -374,6 +373,8 @@ function draw(user) {
       <textarea id="blessing-text" rows="3" placeholder="למשל: אנחנו גאים בכם היום! ❤️">${esc(family?.blessingText || '')}</textarea>
       <button type="button" class="btn ghost" id="blessing-idea">✨ הציעו לי משפט</button>
     </div>
+
+    <div id="report-slot"></div>
 
     ${goalCardHtml(family)}
 
