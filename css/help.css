@@ -1,0 +1,15 @@
+/* הסברים של תקתוקי: כפתור "?" וחלון קופץ. קובץ עצמאי (help.js טוען אותו), כדי שייראה זהה
+   גם בדפים בלי style.css, כמו המחירון להדפסה. */
+.tk-q { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; margin-inline-start: 8px; flex: none; border-radius: 50%; border: 1.5px solid var(--primary, #ff7a45); background: #fff; color: var(--primary, #ff7a45); font: 800 .95rem/1 Heebo, Arial, sans-serif; vertical-align: middle; cursor: pointer; }
+.points-row > .tk-q { align-self: center; }
+.print-help { position: fixed; top: 10px; left: 10px; width: 40px; height: 40px; font-size: 1.2rem; z-index: 5; }
+.tk-help { border: 0; border-radius: 24px; padding: 22px; width: min(92vw, 380px); text-align: center; box-shadow: 0 20px 60px rgba(60,30,10,.3); color: var(--text, #3a2c28); background: #fff; font-family: Heebo, Arial, sans-serif; font-size: 1rem; }
+.tk-help::backdrop { background: rgba(58,44,40,.55); }
+.tk-help img { display: block; margin: 0 auto 6px; object-fit: contain; }
+.tk-help h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.tk-help p { margin: 0 0 16px; line-height: 1.6; }
+.tk-help-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tk-help .tk-help-actions button { font: 700 1rem Heebo, Arial, sans-serif; border-radius: 999px; padding: 12px 22px; cursor: pointer; border: 0; margin: 0; }
+.tk-help .tk-help-actions [data-play] { background: var(--primary, #ff7a45); color: #fff; box-shadow: 0 4px 0 rgba(150,60,20,.35); }
+.tk-help .tk-help-actions [data-close] { background: transparent; color: var(--primary-dark, #d9531e); text-decoration: underline; box-shadow: none; }
+@media print { .tk-q, .tk-help { display: none !important; } }

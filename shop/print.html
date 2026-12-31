@@ -189,10 +189,10 @@
     </div>`;
   }).join('');
 </script>
-<style>.print-help { position: fixed; top: 10px; left: 10px; width: 40px; height: 40px; font-size: 1.2rem; z-index: 5; } @media print { .print-help { display: none; } }</style>
 <script type="module">
-  import { helpButton } from '../js/help.js';
+  import { helpButton, welcomeOnce } from '../js/help.js';
   const b = helpButton('print'); b.classList.add('print-help'); document.body.append(b);
+  welcomeOnce('print');
 </script>
 </body>
 </html>

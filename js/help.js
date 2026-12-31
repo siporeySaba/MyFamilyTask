@@ -32,6 +32,13 @@ export const HELP = [
 const byId = id => HELP.find(h => h.id === id);
 const asset = p => new URL('../assets/' + p, import.meta.url).href;
 const SEEN = 'tk-help-';
+
+if (typeof document !== 'undefined') {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('../css/help.css', import.meta.url).href;
+  document.head.append(link);
+}
 let audio;
 
 const stop = () => { audio?.pause(); audio = null; };
@@ -94,6 +101,8 @@ export function addHelp(root, page = 'admin') {
     const el = titles.find(t => t.textContent.includes(h.match));
     if (el) put(el.querySelector(':scope > .kid-title') || el, h.id);
   }
+  // ליד כותרת המסך: לשמוע שוב את ההסבר שקפץ בכניסה הראשונה
+  put(root.querySelector('.tk-hero h1'), page === 'admin' ? 'welcome' : page + '-welcome');
   if (page !== 'admin') return;
   const first = [...root.querySelectorAll('.kid-panel.adm')].find(p => !['agent', 'report', 'stock'].includes(p.dataset.id));
   if (!first) return;
