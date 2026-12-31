@@ -1,5 +1,5 @@
 // הסברים של תקתוקי במסך ההורים: חלון קופץ עם טקסט והקלטה, וכפתור "?" קטן ליד כל נושא.
-// match: טקסט מתוך הכותרת שלידה מוסיפים את הכפתור. ההקלטה: assets/help/<id>.mp3
+// match: טקסט מתוך הכותרת שלידה מוסיפים את הכפתור (פעם אחת בלבד בכל מסך). page: ברירת מחדל admin. ההקלטה: assets/help/<id>.mp3
 export const HELP = [
   { id: 'welcome', title: 'ברוכים הבאים', text: 'היי! אני תקתוקי. ברוכים הבאים למסך ההורים. ליד כל נושא חשוב יש כפתור קטן עם סימן שאלה. לוחצים עליו, ואני מסביר.' },
   { id: 'agent', match: 'תנו לתקתוקי', title: 'תקתוקי עובד בשבילכם', text: 'כאן כותבים לי במשפט אחד מה לעשות, למשל: תסמן לדני שיעורי בית. אני מראה מה הבנתי, ושום דבר לא קורה עד שמאשרים.' },
@@ -13,17 +13,24 @@ export const HELP = [
   { id: 'homework', match: 'שיעורי בית להיום', title: 'שיעורי בית', text: 'כאן כותבים את שיעורי הבית של היום. הילד רואה אותם במסך שלו.' },
   { id: 'goal', match: 'היעד המשפחתי', title: 'היעד המשפחתי', text: 'זה היעד המשפחתי. כשהילדים צוברים יחד מאה ועשרים נקודות, כל הבית מקבל פרס. אתם בוחרים מה הפרס.' },
   { id: 'stock', match: 'מלאי בחנות', title: 'מלאי בחנות', text: 'נגמר משהו בבית? מסמנים אותו ולוחצים: אזל מהמלאי. הילדים לא יוכלו לקנות אותו, עד שתחזירו אותו.' },
-  { id: 'blessing', match: 'מילה מאבא ואמא', title: 'מילה מאבא ואמא', text: 'כאן כותבים מילה טובה מאבא ואמא. היא מופיעה לכל הילדים במסך הראשי.' },
+  { id: 'blessing', match: 'מילה מאבא ואמא', title: 'מילה מאבא ואמא', text: 'כאן כותבים מילה טובה מאבא ואמא. אפשר גם ללחוץ: הציעו לי משפט. היא מופיעה לכל הילדים במסך הראשי.' },
   { id: 'devices', match: 'מכשירי ילדים', title: 'מכשירי ילדים', text: 'כאן מחברים את הטאבלט של הילדים. כותבים למי המכשיר, לוחצים: הוספת מכשיר, ומקלידים בטאבלט את הקוד שמקבלים.' },
   { id: 'referral', match: 'חבר מביא חבר', title: 'חבר מביא חבר', text: 'אהבתם? שתפו את הקוד שלכם עם חברים. על כל שלוש משפחות שמצטרפות ומשלמות, מקבלים חודש חינם.' },
   { id: 'pin', match: 'שינוי קוד הורים', title: 'קוד הורים', text: 'קוד ההורים פותח את מסך הניהול. כאן אפשר להחליף אותו. בחרו קוד שהילדים לא יודעים.' },
   { id: 'delete', match: 'מחיקת המשפחה', title: 'מחיקת המשפחה', text: 'זהירות! הכפתור כאן מוחק את המשפחה ואת כל הנתונים לתמיד. אי אפשר לשחזר.' },
   { id: 'nav', match: 'עוד באפשרותכם', title: 'עוד מסכים', text: 'כאן יש עוד מסכים: הוספת ילדים ומשימות, שינוי הפרסים בחנות, מחירון להדפסה ומדריך.' },
+  { id: 'setup-welcome', page: 'setup', title: 'הגדרת המשפחה', text: 'כאן מגדירים את המשפחה: שם, ילדים ומשימות. אפשר לשנות הכול גם אחר כך.' },
+  { id: 'setup-tasks', page: 'setup', match: 'בחירת משימות', title: 'בחירת משימות', text: 'לוחצים על משימה כדי לבחור אותה. לכל משימה קובעים נקודות, ואם רוצים, גם שעת נעילה ובונוס לזריזים.' },
+  { id: 'setup-bonus', page: 'setup', match: 'ליום מלא', title: 'בונוס יום מלא', text: 'בונוס יום מלא ניתן כשהילד מסיים את כל המשימות של היום.' },
+  { id: 'catalog-welcome', page: 'catalog', title: 'החנות והמשימות שלי', text: 'כאן מתאימים את החנות והמשימות למשפחה שלכם. בסוף לוחצים על שמירה.' },
+  { id: 'catalog-shop', page: 'catalog', match: 'חנות ההפתעות', title: 'חנות ההפתעות', text: 'לכל הפתעה כותבים שם, אימוג׳י ומחיר בנקודות. אפשר למחוק, להוסיף פריט חדש, או לחזור לחנות המקורית.' },
+  { id: 'catalog-tasks', page: 'catalog', match: 'משימות משלי', title: 'משימות משלי', text: 'חסרה משימה ברשימה? מוסיפים אותה כאן, ואחר כך בוחרים אותה לכל ילד.' },
+  { id: 'print', page: 'print', title: 'מחירון להדפסה', text: 'זה המחירון של החנות. מדפיסים ותולים בבית, כדי שהילדים יראו למה הם חוסכים.' },
 ];
 
 const byId = id => HELP.find(h => h.id === id);
 const asset = p => new URL('../assets/' + p, import.meta.url).href;
-const SEEN = 'tk-help-welcome';
+const SEEN = 'tk-help-';
 let audio;
 
 const stop = () => { audio?.pause(); audio = null; };
@@ -63,7 +70,7 @@ export function openHelp(id, { autoplay = true } = {}) {
   if (autoplay) start();
 }
 
-const helpButton = id => {
+export const helpButton = id => {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'tk-q';
@@ -75,29 +82,30 @@ const helpButton = id => {
   return b;
 };
 
-// מוסיף כפתורי "?" אחרי כל ציור של המסך (בטוח להריץ שוב ושוב)
-export function addHelp(root) {
-  const put = (el, id) => { if (el && !el.querySelector(':scope > .tk-q')) el.append(helpButton(id)); };
+// מוסיף כפתורי "?" אחרי כל ציור של המסך (בטוח להריץ שוב ושוב). כל נושא מקבל כפתור אחד,
+// כך שבכרטיסי הילדים הכפתורים מופיעים רק אצל הראשון.
+export function addHelp(root, page = 'admin') {
+  const put = (el, id) => { if (el && !root.querySelector(`.tk-q[data-help="${id}"]`)) el.append(helpButton(id)); };
   const titles = [...root.querySelectorAll('h2, summary, label, .pts-box-title, .adm-orders-title')]
     .filter(el => !el.closest('.stock-grid, .report > div'));
   for (const h of HELP) {
-    if (!h.match) continue;
-    for (const el of titles) {
-      if (!el.textContent.includes(h.match)) continue;
-      put(el.querySelector(':scope > .kid-title') || el, h.id);
-    }
+    if (!h.match || (h.page || 'admin') !== page) continue;
+    const el = titles.find(t => t.textContent.includes(h.match));
+    if (el) put(el.querySelector(':scope > .kid-title') || el, h.id);
   }
-  root.querySelectorAll('.kid-panel.adm').forEach(p => {
-    if (['agent', 'report', 'stock'].includes(p.dataset.id)) return;
-    put(p.querySelector(':scope > summary > .kid-title'), 'kid');
-    put(p.querySelector('.points-row'), 'points');
-  });
+  if (page !== 'admin') return;
+  const first = [...root.querySelectorAll('.kid-panel.adm')].find(p => !['agent', 'report', 'stock'].includes(p.dataset.id));
+  if (!first) return;
+  put(first.querySelector(':scope > summary > .kid-title'), 'kid');
+  put(first.querySelector('.points-row'), 'points');
 }
 
-export function welcomeOnce() {
+// חלון הפתיחה של כל מסך, פעם אחת בלבד
+export function welcomeOnce(id = 'welcome') {
+  const key = SEEN + id;
   try {
-    if (localStorage.getItem(SEEN)) return;
-    localStorage.setItem(SEEN, '1');
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
   } catch { return; }
-  openHelp('welcome');
+  openHelp(id);
 }

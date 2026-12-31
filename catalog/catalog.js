@@ -1,6 +1,7 @@
 // עריכת החנות והמשימות האישיות של המשפחה (פריטים, מחירים, משימות נוספות).
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, showDeviceNotice } from '../js/auth.js';
 import { heroHtml, footHtml, tkToast } from '../js/brand.js';
+import { addHelp, welcomeOnce } from '../js/help.js';
 import { requireParentPin } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, updateFamilyMeta, updateKid } from '../js/db.js';
 import { SHOP_ITEMS, DEFAULT_SHOP_ITEMS } from '../js/shopCatalog.js';
@@ -102,6 +103,8 @@ function render() {
     render();
   });
   document.getElementById('save').addEventListener('click', save);
+  addHelp(app, 'catalog');
+  welcomeOnce('catalog-welcome');
 }
 
 async function save() {

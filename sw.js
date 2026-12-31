@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kids-tasks-v47';
+const CACHE_NAME = 'kids-tasks-v48';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './js/familyGoal.js',
   './js/report.js',
   './js/help.js',
+  './js/blessings.js',
   './js/mascot.js',
   './js/brand.js',
   './js/referral.js', './js/tips.js',

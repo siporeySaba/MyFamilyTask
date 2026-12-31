@@ -3,7 +3,9 @@ import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
 import { taskTimeState, earlyBonusNow } from './taskTimer.js';
 import { FAMILY_GOAL, familyGoalState } from './familyGoal.js';
 import { planStatus } from './plan.js';
-import { mountMascot, unmountMascot, say, pickCheer, preloadMascot } from './mascot.js';
+import { mountMascot, unmountMascot, say, speak, pickCheer, preloadMascot, EVENING_MSG, ALL_DONE_MSG } from './mascot.js';
+
+const EVENING_HOUR = 19; // מהשעה הזאת תקתוקי מזכיר משימות שלא סומנו
 
 // מצב הדגמה מקומי לבדיקות בלבד (localhost?demo) – לא נוגע בנתונים אמיתיים
 const DEMO = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('demo');
@@ -278,7 +280,11 @@ async function showTasks(kidId) {
     <div id="celebrate" class="celebrate" hidden>🎉</div>
   `;
 
-  mountMascot('idle', points.daily > 0 ? 'ממשיכים! איזו משימה עכשיו?' : 'קדימה, בואו נתחיל! איזו משימה קודם?', 3600);
+  const openLeft = taskIds.some(t => !completed[t.taskId] && taskTimeState(t, { completed, unlocked: day.unlocked || {} }).state !== 'locked');
+  if (openLeft && new Date().getHours() >= EVENING_HOUR) {
+    mountMascot('message', EVENING_MSG, 6000);
+    speak(EVENING_MSG);
+  } else mountMascot('idle', points.daily > 0 ? 'ממשיכים! איזו משימה עכשיו?' : 'קדימה, בואו נתחיל! איזו משימה קודם?', 3600);
   const hurried = new Set();
   const updateProgress = () => {
     const doneCount = taskIds.filter(t => completed[t.taskId]).length;
@@ -366,7 +372,9 @@ async function showTasks(kidId) {
     try {
       const res = await toggleTask(currentFamilyId, kidId, taskId, target);
       setPoints(res.points);
-      if (res.bonusChange > 0) { celebrate(); say('cheer', 'יום מלא! קיבלת בונוס 🌟', 3600); }
+      const allDone = target && taskIds.length && taskIds.every(t => completed[t.taskId]);
+      if (res.bonusChange > 0) { celebrate(); say('cheer', 'יום מלא! קיבלת בונוס 🌟', 3600); speak('יום מלא! קיבלת בונוס'); }
+      else if (allDone) { say('cheer', ALL_DONE_MSG, 4500); speak(ALL_DONE_MSG); }
       else if (res.early > 0) say('cheer', `⚡ איזה זריז! עוד ${res.early} נקודות בונוס`, 3200);
       else if (target) say('cheer', pickCheer(), 1900);
     } catch (err) {

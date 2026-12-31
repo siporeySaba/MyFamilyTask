@@ -2,6 +2,7 @@ import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDe
 import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal, ensureRefCode, getDays } from '../js/db.js';
 import { reportDates, kidReport } from '../js/report.js';
 import { addHelp, welcomeOnce } from '../js/help.js';
+import { BLESSINGS } from '../js/blessings.js';
 import { referralCardHtml, shareText } from '../js/referral.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml, showPlanPopup } from '../js/plan.js';
@@ -146,6 +147,17 @@ function reportHtml(reports, dates) {
           : r.activeDays ? '<p class="rep-sub">כל המשימות בוצעו בכל הימים הפעילים. כל הכבוד!</p>' : ''}
       </section>`).join('')}
     <button type="button" class="btn rep-print" data-print>🖨️ הדפסה / שמירה כ-PDF</button>`;
+}
+
+// כל לחיצה מביאה את המשפט הבא ושומרת אותו, כמו הקלדה
+let blessingIdx = Math.floor(Math.random() * BLESSINGS.length);
+function bindBlessingIdea() {
+  document.getElementById('blessing-idea')?.addEventListener('click', () => {
+    const box = document.getElementById('blessing-text');
+    blessingIdx = (blessingIdx + 1) % BLESSINGS.length;
+    box.value = BLESSINGS[blessingIdx];
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
 function createAgentCard(user, quota) {
@@ -322,15 +334,16 @@ function draw(user) {
     <div id="report-slot"></div>
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
-    ${goalCardHtml(family)}
-
     ${stockHtml(outOfStock)}
 
     <div class="card">
       <h2>מילה מאבא ואמא 💌</h2>
       <p style="color:var(--muted); margin-top:0;">מוצג לכל הילדים במסך הראשי.</p>
       <textarea id="blessing-text" rows="3" placeholder="למשל: אנחנו גאים בכם היום! ❤️">${esc(family?.blessingText || '')}</textarea>
+      <button type="button" class="btn ghost" id="blessing-idea">✨ הציעו לי משפט</button>
     </div>
+
+    ${goalCardHtml(family)}
 
     ${devicesCardHtml(family)}
 
@@ -363,6 +376,7 @@ function draw(user) {
   if (agentCard) document.getElementById('agent-slot').replaceWith(agentCard);
   addHelp(app);
   welcomeOnce();
+  bindBlessingIdea();
   window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
 

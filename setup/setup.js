@@ -1,5 +1,6 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, linkUserToFamily, showDeviceNotice } from '../js/auth.js';
 import { heroHtml, footHtml } from '../js/brand.js';
+import { addHelp, welcomeOnce } from '../js/help.js';
 import { requireParentPin, pinFields, validPin, markUnlocked } from '../js/adminPin.js';
 import { getFamilyMeta, getKids, createFamily, checkInvite, updateFamilyMeta, addKid, updateKid, deleteKid, setParentPinDoc } from '../js/db.js';
 import { fileToResizedDataUrl } from '../js/imageUtil.js';
@@ -129,9 +130,11 @@ function render() {
   document.getElementById('save-btn').addEventListener('click', onSave);
 
   renderKids();
+  welcomeOnce('setup-welcome');
 }
 
 function renderKids() {
+  queueMicrotask(() => addHelp(app, 'setup'));
   const list = document.getElementById('kids-list');
   list.innerHTML = state.kids.map((kid, idx) => `
     <details class="card kid-panel" data-idx="${idx}" ${openKids.has(kid) ? 'open' : ''}>

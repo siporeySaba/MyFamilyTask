@@ -8,6 +8,31 @@ let el = null, img = null, bub = null, restPose = 'idle', tBubble = 0, tRest = 0
 const CHEERS = ['תיקתקתי!', 'כל הכבוד!', 'יפה מאוד!', 'איזה כיף!', 'וואו, זריז!', 'ככה עושים!'];
 export const pickCheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
 
+export const EVENING_MSG = 'יש לך עדיין משימות שלא סימנת, לא חבל?';
+export const ALL_DONE_MSG = 'וואו, סיימת את כל המשימות! איזה כיף לראות!';
+
+// ההקלטה של כל משפט: assets/help/k-<id>.mp3. המפתח הוא המשפט בלי אימוג'י.
+const VOICE = {
+  'היי! מי משחק היום?': 'hello', 'ממשיכים! איזו משימה עכשיו?': 'continue', 'קדימה, בואו נתחיל! איזו משימה קודם?': 'start',
+  'רגע, הזמן עומד להיגמר! קדימה!': 'hurry', 'יום מלא! קיבלת בונוס': 'fullbonus',
+  'תיקתקתי!': 'cheer1', 'כל הכבוד!': 'cheer2', 'יפה מאוד!': 'cheer3', 'איזה כיף!': 'cheer4', 'וואו, זריז!': 'cheer5', 'ככה עושים!': 'cheer6',
+  'הזמן למשימה הזאת נגמר אפשר לבקש מאבא או אמא לפתוח': 'locked',
+  'המנוי הסתיים, ולכן אני לא יכול לשמור. ספרו להורים': 'expired', 'אופס, לא נשמר. בדקו את האינטרנט': 'offline',
+  'יש לך מה לקנות! מה נבחר?': 'shop', 'אוספים נקודות וקונים הפתעה!': 'save',
+  [EVENING_MSG]: 'evening', [ALL_DONE_MSG]: 'alldone',
+};
+const voiceOf = text => String(text).startsWith('⚡') ? 'early'
+  : VOICE[String(text).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim()];
+
+let audio = null, lastText = '';
+export function speak(text) {
+  const id = voiceOf(text);
+  audio?.pause();
+  if (!id) return;
+  audio = new Audio(new URL(`../assets/help/k-${id}.mp3`, import.meta.url).href);
+  audio.play().catch(() => {}); // דפדפן שחוסם ניגון: הטקסט עדיין בבועה
+}
+
 export function preloadMascot() {
   POSES.forEach(p => { const i = new Image(); i.src = BASE + p + '.png'; });
 }
@@ -20,7 +45,12 @@ function build() {
   el.innerHTML = '<div class="tk-bubble" id="tk-bubble" aria-live="polite"></div><img id="tk-img" alt="" draggable="false">';
   img = el.querySelector('#tk-img');
   bub = el.querySelector('#tk-bubble');
-  el.addEventListener('click', () => say(Math.random() < .5 ? 'wave' : 'cheer', pickCheer(), 1800));
+  // לחיצה על תקתוקי: אומר בקול את מה שכתוב בבועה; אם אין בועה, מעודד
+  el.addEventListener('click', () => {
+    const text = bub.classList.contains('on') ? lastText : pickCheer();
+    say(Math.random() < .5 ? 'wave' : 'cheer', text, 3200);
+    speak(text);
+  });
   document.body.appendChild(el);
 }
 
@@ -45,6 +75,7 @@ export function mountMascot(pose = 'idle', text = '', ms = 3200, dock = null) {
 
 export function unmountMascot() {
   clearTimeout(tBubble); clearTimeout(tRest);
+  audio?.pause();
   if (el) { el.remove(); el = img = bub = null; }
 }
 
@@ -54,7 +85,7 @@ function hideBubble() { if (bub) bub.classList.remove('on'); }
 export function say(pose, text, ms = 2400) {
   if (!el) return;
   setPose(pose);
-  if (text) { bub.textContent = text; bub.classList.add('on'); }
+  if (text) { lastText = text; bub.textContent = text; bub.classList.add('on'); }
   clearTimeout(tBubble); clearTimeout(tRest);
   tBubble = setTimeout(hideBubble, ms);
   tRest = setTimeout(() => setPose(restPose), ms + 300);
