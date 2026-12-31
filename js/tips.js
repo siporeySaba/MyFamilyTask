@@ -34,29 +34,35 @@ export function tipIndex(meta, now = Date.now()) {
   return days % TIPS.length;
 }
 
+// החלונית פתוחה רק בכניסה הראשונה של כל יום; בהמשך היום היא סגורה, ונפתחת בלחיצה.
+let openNow = null; // נשמר בין ציורי מסך באותה כניסה
+
 export function tipCardHtml(meta) {
   if (!meta) return '';
-  try { if (localStorage.getItem(seenKey(meta)) === String(dayStart(Date.now()))) return ''; } catch { /* בלי זיכרון */ }
+  if (openNow === null) {
+    const today = String(dayStart(Date.now()));
+    try { openNow = localStorage.getItem(seenKey(meta)) !== today; localStorage.setItem(seenKey(meta), today); }
+    catch { openNow = false; /* בלי זיכרון: סגורה */ }
+  }
   const { text, link } = TIPS[tipIndex(meta)];
   const action = !link ? ''
     : link.scroll ? `<button class="btn secondary" type="button" data-tip-scroll="${link.scroll}">${link.label}</button>`
     : `<a class="btn secondary" href="${link.href}"${link.blank ? ' target="_blank"' : ''}>${link.label}</a>`;
   return `
-    <div class="card" id="tip-card" style="border:2px solid var(--primary-soft);">
-      <h2 style="margin-top:0;">💡 טיפ היום</h2>
-      <div class="tk-say"><img src="../assets/taktuki/s/wave.png" alt=""><p>${text}</p></div>
+    <details class="card kid-panel adm" data-id="tip" id="tip-card"${openNow ? ' open' : ''} style="border:2px solid var(--primary-soft);">
+      <summary><span class="kid-title">💡 טיפ היום</span><img src="../assets/taktuki/s/wave.png" alt="" width="44" height="44" style="object-fit:contain; flex:none; margin-inline-start:auto;"></summary>
+      <div class="tk-say"><p>${text}</p></div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         ${action}
         <button class="btn ghost" type="button" id="tip-ok" style="padding:6px 16px; min-height:0; font-size:.9rem; border:2px solid var(--primary); border-radius:999px; text-decoration:none; margin-inline-start:auto;">הבנתי</button>
       </div>
-    </div>`;
+    </details>`;
 }
 
-export function bindTipCard(meta) {
-  document.getElementById('tip-ok')?.addEventListener('click', () => {
-    try { localStorage.setItem(seenKey(meta), String(dayStart(Date.now()))); } catch { /* בלי זיכרון */ }
-    document.getElementById('tip-card')?.remove();
-  });
+export function bindTipCard() {
+  const card = document.getElementById('tip-card');
+  card?.addEventListener('toggle', () => { openNow = card.open; });
+  document.getElementById('tip-ok')?.addEventListener('click', () => { card.open = false; });
   document.querySelector('[data-tip-scroll]')?.addEventListener('click', e => {
     const el = document.getElementById(e.currentTarget.dataset.tipScroll);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });

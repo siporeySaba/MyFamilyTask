@@ -104,7 +104,7 @@ export function addHelp(root, page = 'admin') {
   // ליד כותרת המסך: לשמוע שוב את ההסבר שקפץ בכניסה הראשונה
   put(root.querySelector('.tk-hero h1'), page === 'admin' ? 'welcome' : page + '-welcome');
   if (page !== 'admin') return;
-  const first = [...root.querySelectorAll('.kid-panel.adm')].find(p => !['agent', 'report', 'stock'].includes(p.dataset.id));
+  const first = [...root.querySelectorAll('.kid-panel.adm')].find(p => !['agent', 'report', 'stock', 'tip'].includes(p.dataset.id));
   if (!first) return;
   put(first.querySelector(':scope > summary > .kid-title'), 'kid');
   put(first.querySelector('.points-row'), 'points');

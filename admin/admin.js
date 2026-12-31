@@ -361,8 +361,8 @@ function draw(user) {
     ${heroHtml({ mascot: 'wave', badge: 'ניהול להורים', title: esc(family?.name || 'המשפחה שלנו'), sub: 'כיף שבאתם. כאן מנהלים את היום של הילדים.', top: `<span>${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}<br><bdi>${esc(user.email)}</bdi></span><button type="button" class="tk-hero-action" id="signout-btn">התנתקות</button>` })}
     <p style="margin:0 0 8px"><a class="btn ghost" href="../index.html">‹ למסך הילדים</a></p>
     ${planBannerHtml(family)}
-    ${tipCardHtml(family)}
     <div id="agent-slot"></div>
+    ${tipCardHtml(family)}
     <div id="report-slot"></div>
     ${kidCards.join('') || `<div class="card">${sayHtml('idle', 'עדיין אין כאן ילדים. מוסיפים אותם ב"ילדים ומשימות" שבתחתית הדף.')}</div>`}
 
