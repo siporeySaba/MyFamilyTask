@@ -1,6 +1,7 @@
 import { onAuthChange, getFamilyIdForUser, signInWithGoogle, signOutUser, showDeviceNotice } from '../js/auth.js';
 import { getFamilyMeta, getKids, getKid, getDay, pointsOf, setHomeworkText, redeemPoints, setBlessingText, getRecentDays, setOrderStatus, buyItem, grantPoints, toggleTask, unlockTask, updateFamilyMeta, touchActivity, deleteMyFamily, listDeviceCodes, addDeviceCode, removeDevice, renameDevice, deviceLimitOf, redeemFamilyGoal, ensureRefCode, getDays } from '../js/db.js';
 import { reportDates, kidReport } from '../js/report.js';
+import { addHelp, welcomeOnce } from '../js/help.js';
 import { referralCardHtml, shareText } from '../js/referral.js';
 import { FAMILY_GOAL, PRIZE_MAX, familyGoalState } from '../js/familyGoal.js';
 import { planBannerHtml, showPlanPopup } from '../js/plan.js';
@@ -360,6 +361,8 @@ function draw(user) {
 
 
   if (agentCard) document.getElementById('agent-slot').replaceWith(agentCard);
+  addHelp(app);
+  welcomeOnce();
   window.scrollTo(0, scrollY);
   document.getElementById('signout-btn').addEventListener('click', () => signOutUser());
 

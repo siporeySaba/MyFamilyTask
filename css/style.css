@@ -696,3 +696,14 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
   body.printing-report .report { position: absolute; top: 0; right: 0; left: 0; margin: 0; box-shadow: none; }
   body.printing-report .report > summary, body.printing-report .rep-print { display: none; }
 }
+
+/* הסברים של תקתוקי */
+.tk-q { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-inline-start: 8px; flex: none; border-radius: 50%; border: 1.5px solid var(--primary); background: #fff; color: var(--primary); font-size: .95rem; font-weight: 800; line-height: 1; vertical-align: middle; cursor: pointer; }
+.points-row > .tk-q { align-self: center; }
+.tk-help { border: 0; border-radius: 24px; padding: 22px; width: min(92vw, 380px); text-align: center; box-shadow: 0 20px 60px rgba(60,30,10,.3); color: var(--text); }
+.tk-help::backdrop { background: rgba(58,44,40,.55); }
+.tk-help img { display: block; margin: 0 auto 6px; object-fit: contain; }
+.tk-help h3 { margin: 0 0 8px; }
+.tk-help p { margin: 0 0 16px; line-height: 1.6; }
+.tk-help-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@media print { .tk-q { display: none; } }
