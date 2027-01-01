@@ -1,5 +1,5 @@
 import { getShopItem } from './shopCatalog.js';
-import { taskTimeState, earlyBonusNow, fromMin, nowMin } from './taskTimer.js';
+import { taskTimeState, earlyBonusNow, fromMin, nowMin, ownTasks } from './taskTimer.js';
 // נתוני הדגמה בזיכרון בלבד – לבדיקות מקומיות (localhost?demo). לא נוגע ב-Firebase.
 export function todayStr() {
   const d = new Date();
@@ -20,6 +20,8 @@ const kids = {
   Object.assign(t[0], { deadline: fromMin(n - 5) });
   Object.assign(t[1], { deadline: fromMin(n + 8), earlyBy: fromMin(n + 5), earlyBonus: 2 });
   Object.assign(t[3], { deadline: fromMin(n + 40) }); }
+// הדגמת משימה שרק ההורים מסמנים
+Object.assign(kids.a.selectedTasks[4], { parentOnly: true, points: 10 });
 const days = {};
 const dayOf = (kidId, date = todayStr()) => (days[kidId + date] ||= { completed: {}, homeworkText: 'חוברת חשבון עמ׳ 12–13' });
 
@@ -50,13 +52,14 @@ export async function toggleTask(_f, kidId, taskId, forceDone, _d, { byParent = 
   const was = !!day.completed[taskId], now = forceDone === undefined ? !was : forceDone;
   if (was === now) return { done: now, points: { ...kid.points }, changed: false, bonusChange: 0 };
   const task = kid.selectedTasks.find(t => t.taskId === taskId);
+  if (!byParent && task?.parentOnly) throw new Error('parent');
   if (now && !byParent && task && taskTimeState(task, day).state === 'locked') throw new Error('locked');
   day.completed[taskId] = now;
   const early = now && !byParent && task ? earlyBonusNow(task) : 0;
   const prevEarly = day.early?.[taskId] || 0;
   day.early = { ...(day.early || {}), [taskId]: early };
   let delta = (now ? 1 : -1) * (task?.points || 0) + (now ? early : -prevEarly);
-  const allDone = kid.selectedTasks.every(t => day.completed[t.taskId]);
+  const allDone = ownTasks(kid.selectedTasks).every(t => day.completed[t.taskId]);
   let fam = 0;
   if (allDone && !day.bonusAwarded) { delta += kid.dailyBonus; fam = kid.dailyBonus; day.bonusAwarded = true; }
   else if (!allDone && day.bonusAwarded) { delta -= kid.dailyBonus; fam = -kid.dailyBonus; day.bonusAwarded = false; }

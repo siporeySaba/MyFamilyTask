@@ -615,6 +615,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .task-tile.hurry { background: #ffe3e0; box-shadow: 0 6px 0 #f6b9b2, var(--shadow); animation: hurry 1.2s ease-in-out infinite; }
 .task-tile.hurry .timer { background: #e0483e; color: #fff; }
 @keyframes hurry { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.task-tile.parent:not(.done) { background: #f3f6ff; box-shadow: 0 6px 0 #d6e0ff, var(--shadow); }
+.task-tile.parent .timer { background: #5b6fd6; color: #fff; }
+.task-pick .time-row .parent-only { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.task-pick .time-row .parent-only input { width: auto; margin: 0; }
 .task-tile.locked { background: #eeeae6; box-shadow: 0 6px 0 #ddd5cc, var(--shadow); filter: grayscale(.85); opacity: .75; }
 .task-tile.locked .timer { background: #8a7f78; color: #fff; }
 .task-tile.locked .pts { text-decoration: line-through; }
@@ -633,6 +637,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .adm-timed-row .what { font-weight: 700; flex: 1; min-width: 140px; }
 .adm-timed-row .st { font-size: .85rem; font-weight: 700; color: var(--muted); }
 .adm-timed-row .st.locked { color: #d6453d; }
+.adm-timed-row .st.parent { color: #5b6fd6; }
 .adm-timed-row .st.done { color: var(--accent-dark); }
 .adm-timed summary { cursor: pointer; }
 .adm-timed[open] summary { margin-bottom: 6px; }

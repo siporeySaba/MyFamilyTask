@@ -159,7 +159,7 @@ function renderKids() {
 
       <div class="field">
         <label>בחירת משימות (עד 15 משימות לכל ילד) + נקודות לכל משימה</label>
-        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">אפשר גם להגדיר שעת נעילה: אם המשימה לא סומנה עד השעה הזאת, היא ננעלת לאותו יום (ואפשר לשחרר אותה ממסך ההורים). שדות ריקים = בלי נעילה.</p>
+        <p style="color:var(--muted); margin:4px 0 0; font-size:.9rem;">אפשר גם להגדיר שעת נעילה: אם המשימה לא סומנה עד השעה הזאת, היא ננעלת לאותו יום (ואפשר לשחרר אותה ממסך ההורים). שדות ריקים = בלי נעילה. משימה שסומנה "רק הורים מסמנים" (למשל תרגול) הילד רואה אבל לא יכול לסמן: אתם מסמנים אותה במסך ההורים.</p>
         <div class="task-pick-grid" data-kid-idx="${idx}">
           ${TASK_CATALOG.map(t => {
             const picked = kid.selectedTasks.find(st => st.taskId === t.id);
@@ -169,7 +169,8 @@ function renderKids() {
                 <div>${t.name}</div>
                 ${picked ? `<input type="number" class="task-points" data-task="${t.id}" data-idx="${idx}" value="${picked.points}" min="0">
                   <div class="time-row">
-                    <label>🔒 ננעל בשעה
+                    <label class="parent-only"><input type="checkbox" class="task-parent" data-task="${t.id}" data-idx="${idx}" ${picked.parentOnly ? 'checked' : ''}> 👨‍👩‍👧 רק הורים מסמנים</label>
+                    ${picked.parentOnly ? '' : `<label>🔒 ננעל בשעה
                       <input type="time" class="task-time" data-field="deadline" data-task="${t.id}" data-idx="${idx}" value="${picked.deadline || ''}">
                     </label>
                     <label>⚡ בונוס לזריזים עד
@@ -177,7 +178,7 @@ function renderKids() {
                         <input type="time" class="task-time" data-field="earlyBy" data-task="${t.id}" data-idx="${idx}" value="${picked.earlyBy || ''}">
                         <input type="number" class="task-time" data-field="earlyBonus" data-task="${t.id}" data-idx="${idx}" value="${picked.earlyBonus || ''}" min="0" placeholder="+נק׳">
                       </span>
-                    </label>
+                    </label>`}
                   </div>` : ''}
               </div>
             `;
@@ -238,6 +239,15 @@ function renderKids() {
       }
       kid.selectedTasks.push({ taskId, points: 5 });
     }
+    renderKids();
+  }));
+  list.querySelectorAll('.task-parent').forEach(el => el.addEventListener('change', e => {
+    const { idx, task } = e.target.dataset;
+    const pick = state.kids[Number(idx)].selectedTasks.find(st => st.taskId === task);
+    if (!pick) return;
+    // למשימת הורים אין שעת נעילה או בונוס זריזות
+    if (e.target.checked) { pick.parentOnly = true; delete pick.deadline; delete pick.earlyBy; delete pick.earlyBonus; }
+    else delete pick.parentOnly;
     renderKids();
   }));
   list.querySelectorAll('.task-time').forEach(el => el.addEventListener('input', e => {

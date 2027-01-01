@@ -1,6 +1,6 @@
 import { getCatalogTask } from './taskCatalog.js';
 import { SHOP_ITEMS, getShopItem } from './shopCatalog.js';
-import { taskTimeState, earlyBonusNow } from './taskTimer.js';
+import { taskTimeState, earlyBonusNow, ownTasks } from './taskTimer.js';
 import { FAMILY_GOAL, familyGoalState } from './familyGoal.js';
 import { planStatus } from './plan.js';
 import { mountMascot, unmountMascot, say, speak, pickCheer, preloadMascot, setVoice, EVENING_MSG, ALL_DONE_MSG, MORNING_MSG } from './mascot.js';
@@ -271,7 +271,7 @@ async function showTasks(kidId) {
         const cat = getCatalogTask(t.taskId);
         const done = !!completed[t.taskId];
         return `
-          <button class="task-tile ${done ? 'done' : ''}" data-task="${t.taskId}" style="--i:${i}">
+          <button class="task-tile ${done ? 'done' : ''} ${t.parentOnly ? 'parent' : ''}" data-task="${t.taskId}" style="--i:${i}">
             <div class="icon">${cat ? cat.emoji : '❓'}</div>
             <div class="label">${cat ? cat.name : escapeHtml(t.taskId)}</div>
             <div class="pts">+${Number(t.points) || 0}</div>
@@ -284,7 +284,7 @@ async function showTasks(kidId) {
     <div id="celebrate" class="celebrate" hidden>🎉</div>
   `;
 
-  const openLeft = taskIds.some(t => !completed[t.taskId] && taskTimeState(t, { completed, unlocked: day.unlocked || {} }).state !== 'locked');
+  const openLeft = taskIds.some(t => !t.parentOnly && !completed[t.taskId] && taskTimeState(t, { completed, unlocked: day.unlocked || {} }).state !== 'locked');
   setVoice(!family?.voiceOff);
   const hour = new Date().getHours(), remind = family?.remindHour ?? EVENING_HOUR;
   if (openLeft && remind && hour >= remind) {
@@ -296,11 +296,12 @@ async function showTasks(kidId) {
   } else mountMascot('idle', points.daily > 0 ? 'ממשיכים! איזו משימה עכשיו?' : 'קדימה, בואו נתחיל! איזו משימה קודם?', 3600);
   const hurried = new Set();
   const updateProgress = () => {
-    const doneCount = taskIds.filter(t => completed[t.taskId]).length;
-    const pct = taskIds.length ? Math.round((doneCount / taskIds.length) * 100) : 0;
+    const mine = ownTasks(taskIds);
+    const doneCount = mine.filter(t => completed[t.taskId]).length;
+    const pct = mine.length ? Math.round((doneCount / mine.length) * 100) : 0;
     document.getElementById('prog').style.width = pct + '%';
     document.getElementById('prog-label').textContent =
-      doneCount === taskIds.length && taskIds.length ? 'כל הכבוד! סיימת הכול 🎉' : `${doneCount} מתוך ${taskIds.length}`;
+      doneCount === mine.length && mine.length ? 'כל הכבוד! סיימת הכול 🎉' : `${doneCount} מתוך ${mine.length}`;
   };
   const setPoints = p => {
     document.getElementById('p-daily').textContent = p.daily;
@@ -326,7 +327,8 @@ async function showTasks(kidId) {
         say('run', 'רגע, הזמן עומד להיגמר! קדימה!', 3600);
       }
       let txt = '';
-      if (st.state === 'locked') txt = '🔒 נגמר הזמן';
+      if (t.parentOnly) txt = completed[t.taskId] ? '👨‍👩‍👧 ההורים אישרו' : '🔒 ההורים מסמנים';
+      else if (st.state === 'locked') txt = '🔒 נגמר הזמן';
       else if (st.state === 'open' && st.left !== null) {
         txt = st.left > 60 ? `⏰ עד ${st.deadline}` : `⏰ עוד ${Math.ceil(st.left)} דק׳`;
       }
@@ -381,7 +383,7 @@ async function showTasks(kidId) {
     try {
       const res = await toggleTask(currentFamilyId, kidId, taskId, target);
       setPoints(res.points);
-      const allDone = target && taskIds.length && taskIds.every(t => completed[t.taskId]);
+      const allDone = target && taskIds.length && ownTasks(taskIds).every(t => completed[t.taskId]);
       if (res.bonusChange > 0) { celebrate(); say('cheer', 'יום מלא! קיבלת בונוס 🌟', 3600); speak('יום מלא! קיבלת בונוס'); }
       else if (allDone) { say('cheer', ALL_DONE_MSG, 4500); speak(ALL_DONE_MSG); }
       else if (res.early > 0) say('cheer', `⚡ איזה זריז! עוד ${res.early} נקודות בונוס`, 3200);
@@ -410,16 +412,19 @@ async function showTasks(kidId) {
       const taskId = tile.dataset.task;
       if (tile.classList.contains('locked')) return say('stop', LOCKED_MSG, 3800);
       const cat = getCatalogTask(taskId);
-      if (cat && cat.special === 'homework') return openHomeworkModal(kid.name, !!completed[taskId], setTask, homeworkText);
+      const parentOnly = tile.classList.contains('parent');
+      if (cat && cat.special === 'homework') return openHomeworkModal(kid.name, !!completed[taskId], setTask, homeworkText, parentOnly);
+      if (parentOnly) return say('stop', PARENT_MSG, 3800);
       setTask(taskId);
     });
   });
 }
 
+const PARENT_MSG = 'את המשימה הזאת אבא או אמא מסמנים, אחרי שיראו שעשית 🙂';
 const LOCKED_MSG = 'הזמן למשימה הזאת נגמר 🔒 אפשר לבקש מאבא או אמא לפתוח';
 
 // הטקסט מגיע מההאזנה למסמך היום (כבר נטען), בלי קריאה נוספת
-function openHomeworkModal(kidName, isDone, setTask, homeworkText) {
+function openHomeworkModal(kidName, isDone, setTask, homeworkText, parentOnly) {
   const slot = document.getElementById('homework-modal-slot');
   const day = { homeworkText };
   slot.innerHTML = `
@@ -428,7 +433,9 @@ function openHomeworkModal(kidName, isDone, setTask, homeworkText) {
         <button class="close-x" id="hw-close" aria-label="סגירה">✕</button>
         <h3>שיעורי בית של ${escapeHtml(kidName)} 📚</h3>
         <p class="hw-text">${day.homeworkText ? escapeHtml(day.homeworkText) : 'לא הוזנו שיעורי בית להיום.'}</p>
-        ${isDone
+        ${parentOnly
+          ? `<p class="hw-text">🔒 את המשימה הזאת אבא או אמא מסמנים.</p>`
+          : isDone
           ? `<button class="btn ghost-btn" id="hw-toggle">↩ עוד לא סיימתי</button>`
           : `<button class="btn secondary" id="hw-toggle">סיימתי! ✓</button>`}
       </div>
@@ -437,7 +444,7 @@ function openHomeworkModal(kidName, isDone, setTask, homeworkText) {
   const close = () => { slot.innerHTML = ''; };
   document.getElementById('hw-close').addEventListener('click', close);
   document.getElementById('hw-backdrop').addEventListener('click', e => { if (e.target.id === 'hw-backdrop') close(); });
-  document.getElementById('hw-toggle').addEventListener('click', () => {
+  document.getElementById('hw-toggle')?.addEventListener('click', () => {
     close();
     setTask('homework', !isDone);
   });

@@ -1,7 +1,7 @@
 import { db } from './firebaseInit.js';
 import { getShopItem } from './shopCatalog.js';
 import { applyFamilyCatalog } from './familyCatalog.js';
-import { taskTimeState, earlyBonusNow } from './taskTimer.js';
+import { taskTimeState, earlyBonusNow, ownTasks } from './taskTimer.js';
 import { FAMILY_GOAL } from './familyGoal.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
@@ -362,6 +362,7 @@ export async function toggleTask(familyId, kidId, taskId, forceDone, date = toda
 
     const tasks = kid.selectedTasks || [];
     const task = tasks.find(t => t.taskId === taskId);
+    if (!byParent && task?.parentOnly) throw new Error('parent');
     if (nowDone && !byParent && task && taskTimeState(task, day).state === 'locked') throw new Error('locked');
     completed[taskId] = nowDone;
     const taskPts = Number(task?.points) || 0;
@@ -373,7 +374,7 @@ export async function toggleTask(familyId, kidId, taskId, forceDone, date = toda
     delta += nowDone ? early : -prevEarly;
 
     const bonus = Number(kid.dailyBonus) || 0;
-    const allDone = tasks.length > 0 && tasks.every(t => completed[t.taskId]);
+    const allDone = tasks.length > 0 && ownTasks(tasks).every(t => completed[t.taskId]);
     let awarded = !!day.bonusAwarded, famDelta = 0;
     if (bonus > 0 && allDone && !awarded) { delta += bonus; famDelta = bonus; awarded = true; }
     else if (bonus > 0 && !allDone && awarded) { delta -= bonus; famDelta = -bonus; awarded = false; }

@@ -16,6 +16,7 @@ export const nowMin = (d = new Date()) => d.getHours() * 60 + d.getMinutes() + d
 
 // שעת היעד בפועל להיום (בדקות מחצות), או null אם אין נעילה
 export function deadlineMin(task, day) {
+  if (task.parentOnly) return null;
   const u = day?.unlocked?.[task.taskId];
   if (u === 'open') return null;
   if (u) return toMin(u);
@@ -29,6 +30,12 @@ export function taskTimeState(task, day, now = nowMin()) {
   if (dl === null) return { state: 'open', left: null };
   const left = dl - now;
   return left <= 0 ? { state: 'locked', left: 0 } : { state: 'open', left, deadline: fromMin(dl) };
+}
+
+// המשימות שהילד מסמן בעצמו. לפיהן נקבעים "סיימתי הכול" ובונוס יום מלא; אם כולן של ההורים, לפי כולן.
+export function ownTasks(tasks) {
+  const own = tasks.filter(t => !t.parentOnly);
+  return own.length ? own : tasks;
 }
 
 // בונוס זריזות שאפשר עדיין לקבל עכשיו (0 אם אין או שהזמן עבר)

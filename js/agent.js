@@ -26,6 +26,7 @@ export function problem(a, ctx) {
     if (!t) return `המשימה לא משויכת ל${kid.name}.`;
     if (a.type === 'undo') return t.done ? null : `"${t.name}" לא מסומנת היום.`;
     if (t.done) return `"${t.name}" כבר מסומנת היום.`;
+    if (t.parentOnly && a.type !== 'task') return `"${t.name}" היא משימה שרק אתם מסמנים, ואין לה טיימר או נעילה.`;
     return a.type === 'timer' && a.amount && !(a.amount >= 1 && a.amount <= 600) ? 'טיימר אפשר להפעיל ל-1 עד 600 דקות.' : null;
   }
   if (a.type === 'homework') return textOk(a.text) ? null : 'מה לרשום בשיעורי הבית?';

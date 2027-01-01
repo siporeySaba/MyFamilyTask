@@ -32,7 +32,7 @@ export function agentContext({ family, kids, days }) {
     kids: kids.map(k => ({
       id: k.id, name: k.name, points: pointsOf(k).redeemable,
       homework: String(days[k.id]?.homeworkText || '').slice(0, 300),
-      tasks: (k.selectedTasks || []).map(t => ({ id: t.taskId, name: getCatalogTask(t.taskId)?.name || t.taskId, done: !!days[k.id]?.completed?.[t.taskId], locked: taskTimeState(t, days[k.id]).state === 'locked' })),
+      tasks: (k.selectedTasks || []).map(t => ({ id: t.taskId, name: getCatalogTask(t.taskId)?.name || t.taskId, parentOnly: !!t.parentOnly, done: !!days[k.id]?.completed?.[t.taskId], locked: taskTimeState(t, days[k.id]).state === 'locked' })),
       pending: (k.shopOrders || []).filter(o => o.status === 'pending').map(o => ({ id: o.id, itemId: o.itemId, cost: Number(o.cost) || 0 })),
     })),
     shop: SHOP_ITEMS.map(i => ({ id: i.id, name: i.name, emoji: i.emoji, cost: i.cost, out: out.has(i.id) })),

@@ -723,18 +723,20 @@ function stockHtml(outOfStock) {
 function timedHtml(kid, day) {
   const tasks = kid.selectedTasks || [];
   if (!tasks.length) return '';
-  let lockedCount = 0, timedCount = 0;
-  const rows = tasks.map(t => {
+  let lockedCount = 0, timedCount = 0, waitCount = 0;
+  const rows = [...tasks].sort((a, b) => !!b.parentOnly - !!a.parentOnly).map(t => {
     const cat = getCatalogTask(t.taskId);
     const st = taskTimeState(t, day);
     if (st.state === 'locked') lockedCount++;
     if (st.state === 'open' && st.left !== null) timedCount++;
+    if (t.parentOnly && st.state !== 'done') waitCount++;
     const status = st.state === 'done' ? '<span class="st done">✓ בוצע</span>'
       : st.state === 'locked' ? '<span class="st locked">🔒 נעול</span>'
       : st.left !== null ? `<span class="st">⏰ עד ${st.deadline} (עוד ${Math.ceil(st.left)} דק׳)</span>`
+      : t.parentOnly ? '<span class="st parent">👨‍👩‍👧 מחכה לסימון שלכם</span>'
       : '<span class="st">🔓 פתוח</span>';
     const b = (act, label) => `<button class="chip-btn" data-tt-act="${act}" data-kid="${kid.id}" data-task="${t.taskId}">${label}</button>`;
-    const ctrls = st.state === 'done' ? `<div class="ctrls">${b('undo', '↩ ביטול הסימון')}</div>` : `
+    const ctrls = st.state === 'done' ? `<div class="ctrls">${b('undo', '↩ ביטול הסימון')}</div>` : t.parentOnly ? `<div class="ctrls">${b('done', '✓ בוצע')}</div>` : `
       <div class="ctrls">
         <input type="number" id="tt-min-${kid.id}-${t.taskId}" min="1" inputmode="numeric" placeholder="דק׳">
         ${b('timer', '⏱️ טיימר')}
@@ -744,8 +746,8 @@ function timedHtml(kid, day) {
       </div>`;
     return `<div class="adm-timed-row"><span class="what">${cat ? cat.emoji + ' ' + esc(cat.name) : esc(t.taskId)}</span>${status}${ctrls}</div>`;
   }).join('');
-  const summary = [lockedCount && `${lockedCount} נעולות`, timedCount && `${timedCount} עם טיימר`].filter(Boolean).join(' · ');
-  return `<details class="adm-timed" data-id="tt-${kid.id}"${openKids.has('tt-' + kid.id) || lockedCount || timedCount ? ' open' : ''}>
+  const summary = [waitCount && `מחכות לסימון שלכם: ${waitCount}`, lockedCount && `${lockedCount} נעולות`, timedCount && `${timedCount} עם טיימר`].filter(Boolean).join(' · ');
+  return `<details class="adm-timed" data-id="tt-${kid.id}"${openKids.has('tt-' + kid.id) || lockedCount || timedCount || waitCount ? ' open' : ''}>
     <summary class="adm-timed-title">⏱️ משימות היום – טיימר, נעילה, סימון וביטול${summary ? ` (${summary})` : ''}</summary>
     ${rows}
   </details>`;
