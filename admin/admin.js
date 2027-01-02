@@ -116,9 +116,7 @@ function createReportCard(dates) {
       const reports = await Promise.all(state.kids.map(async k => kidReport(await getKid(familyId, k.id), await getDays(familyId, k.id, dates), dates)));
       body.innerHTML = reportHtml(reports, dates);
       body.querySelector('[data-print]').addEventListener('click', () => {
-        document.body.classList.add('printing-report');
-        window.addEventListener('afterprint', () => document.body.classList.remove('printing-report'), { once: true });
-        window.print();
+        printReport(body, reports.length);
       });
     } catch (err) {
       console.error(err);
@@ -127,6 +125,22 @@ function createReportCard(dates) {
     }
   });
   return el;
+}
+
+// להדפסה: עותק של הדוח ישירות תחת body, וכל השאר לא מודפס (הסתרה רגילה השאירה עמודים ריקים).
+// עד 6 ילדים: מקטינים לפי הצורך כך שהכול נכנס בדף אחד. יותר מזה: גולש לדף הבא.
+// העותק נשאר בדף (מוסתר) כי בחלק מהטלפונים afterprint מגיע לפני שהתצוגה לדפוס נבנית.
+const PRINT_PAGE_PX = 960; // גובה A4 / Letter פחות שוליים
+function printReport(body, kidCount) {
+  document.getElementById('print-sheet')?.remove();
+  const sheet = document.createElement('div');
+  sheet.id = 'print-sheet';
+  sheet.innerHTML = body.innerHTML;
+  sheet.querySelectorAll('button').forEach(b => b.remove());
+  document.body.append(sheet);
+  document.body.classList.add('printing-report');
+  if (kidCount <= 6 && sheet.scrollHeight > PRINT_PAGE_PX) sheet.style.zoom = (PRINT_PAGE_PX / sheet.scrollHeight).toFixed(3);
+  window.print();
 }
 
 function reportHtml(reports, dates) {

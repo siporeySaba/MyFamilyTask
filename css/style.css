@@ -617,17 +617,31 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 @keyframes hurry { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 .task-tile.parent:not(.done) { background: #f3f6ff; box-shadow: 0 6px 0 #d6e0ff, var(--shadow); }
 .task-tile.parent .timer { background: #5b6fd6; color: #fff; }
-.task-pick .time-row .parent-only { display: flex; align-items: center; gap: 4px; font-weight: 700; }
-.task-pick .time-row .parent-only input { width: auto; margin: 0; }
 .task-tile.locked { background: #eeeae6; box-shadow: 0 6px 0 #ddd5cc, var(--shadow); filter: grayscale(.85); opacity: .75; }
 .task-tile.locked .timer { background: #8a7f78; color: #fff; }
 .task-tile.locked .pts { text-decoration: line-through; }
 
 /* הגדרת שעות בעריכת משימות */
-.task-pick .time-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: .75rem; color: var(--muted); }
-.task-pick .time-row input { padding: 4px; font-size: .85rem; width: 100%; }
-.task-pick .time-row .early { display: flex; gap: 4px; }
-.task-pick .time-row .early input[type=number] { width: 52px; margin: 0; }
+.task-pick-grid { grid-auto-flow: row dense; }
+/* משימה שנבחרה נפתחת לרוחב: כותרת ומתחתיה ההגדרות, שורה לכל הגדרה */
+.task-pick.selected { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; text-align: start; }
+@media (min-width: 700px) { .task-pick.selected { grid-column: span 3; } }
+.task-pick.selected .name { flex: 1; min-width: 0; font-weight: 800; }
+.task-pick .pts-box { flex: 1 0 100%; justify-content: space-between; display: flex; align-items: center; gap: 4px; margin: 0; font-size: .85rem; }
+.task-pick .pts-box input[type=number] { margin: 0; width: 60px; }
+.task-pick .time-row { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #cdeedd; padding-top: 8px; font-size: .85rem; color: var(--muted); }
+.task-pick .time-row label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0; font-weight: 700; }
+.task-pick .time-row input { margin: 0; padding: 6px; font-size: .9rem; }
+.task-pick .time-row input[type=time] { width: 112px; }
+.task-pick .time-row .early { display: flex; gap: 6px; }
+.task-pick .time-row .early input[type=number] { width: 60px; margin: 0; }
+.task-pick .time-row .parent-only { justify-content: flex-start; color: var(--ink, #3a2a22); }
+.task-pick .time-row .parent-only input { width: 20px; height: 20px; }
+
+/* כפתור בחירת קובץ בעיצוב האפליקציה (השדה המקורי מוסתר) */
+.field label.file-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 10px 18px; border-radius: 999px; background: #fff; border: 2px solid var(--accent); color: var(--accent-dark); font-weight: 800; cursor: pointer; position: relative; }
+.file-btn input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* מסך הורים – משימות עם שעה */
 .adm-timed { background: #f3f6ff; border: 2px solid #d6e0ff; border-radius: 18px; padding: 10px 14px; margin: 0 0 12px; }
@@ -695,9 +709,19 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--p
 .rep-kid ul { margin: 4px 0; padding-inline-start: 20px; }
 .rep-sub { font-weight: 700; }
 .rep-print { margin-top: 14px; }
+/* עותק הדוח להדפסה: מחוץ למסך (כדי שאפשר יהיה למדוד אותו), ברוחב של דף */
+#print-sheet { position: absolute; top: 0; left: -10000px; width: 700px; font-size: 12px; line-height: 1.35; }
+#print-sheet h3, #print-sheet h4, #print-sheet p, #print-sheet ul { margin: 2px 0; }
+#print-sheet .rep-tiles { margin: 4px 0; gap: 6px; }
+#print-sheet .rep-tile { padding: 3px; border-radius: 8px; }
+#print-sheet .rep-tile b { display: inline; font-size: 1.15rem; margin-inline-end: 4px; }
+#print-sheet section { display: inline-block; vertical-align: top; width: 341px; margin: 4px 3px 0; padding: 6px 8px; border: 1px solid #ccc; border-radius: 10px; break-inside: avoid; box-sizing: border-box; }
+#print-sheet section h4 { font-size: 1.05rem; }
+#print-sheet section ul { padding-inline-start: 16px; }
 @media print {
-  body.printing-report * { visibility: hidden; }
-  body.printing-report .report, body.printing-report .report * { visibility: visible; }
-  body.printing-report .report { position: absolute; top: 0; right: 0; left: 0; margin: 0; box-shadow: none; }
-  body.printing-report .report > summary, body.printing-report .rep-print { display: none; }
+  @page { margin: 10mm; }
+  html:has(> body.printing-report), body.printing-report { background: #fff !important; min-height: 0; height: auto; }
+  body.printing-report::before, body.printing-report::after { display: none !important; }
+  body.printing-report > *:not(#print-sheet) { display: none !important; }
+  body.printing-report #print-sheet { position: static; margin: 0 auto; }
 }

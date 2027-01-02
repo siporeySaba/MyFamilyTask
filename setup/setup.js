@@ -153,7 +153,7 @@ function renderKids() {
           <div class="kid-avatar" style="width:70px;height:70px;font-size:1.8rem;">
             ${kid.photoUrl ? `<img src="${kid.photoUrl}" alt="">` : '🙂'}
           </div>
-          <input type="file" accept="image/*" class="kid-photo-file" data-idx="${idx}">
+          <label class="file-btn">📷 ${kid.photoUrl ? 'החלפת תמונה' : 'הוספת תמונה'}<input type="file" accept="image/*" class="kid-photo-file" data-idx="${idx}"></label>
         </div>
       </div>
 
@@ -166,8 +166,8 @@ function renderKids() {
             return `
               <div class="task-pick ${picked ? 'selected' : ''}" data-task="${t.id}" data-idx="${idx}">
                 <div class="icon">${t.emoji}</div>
-                <div>${t.name}</div>
-                ${picked ? `<input type="number" class="task-points" data-task="${t.id}" data-idx="${idx}" value="${picked.points}" min="0">
+                <div class="name">${t.name}</div>
+                ${picked ? `<label class="pts-box">⭐ נקודות<input type="number" class="task-points" data-task="${t.id}" data-idx="${idx}" value="${picked.points}" min="0"></label>
                   <div class="time-row">
                     <label class="parent-only"><input type="checkbox" class="task-parent" data-task="${t.id}" data-idx="${idx}" ${picked.parentOnly ? 'checked' : ''}> 👨‍👩‍👧 רק הורים מסמנים</label>
                     ${picked.parentOnly ? '' : `<label>🔒 ננעל בשעה
@@ -225,7 +225,7 @@ function renderKids() {
     renderKids();
   }));
   list.querySelectorAll('.task-pick').forEach(el => el.addEventListener('click', e => {
-    if (e.target.closest('input, .time-row')) return;
+    if (e.target.closest('input, .pts-box, .time-row')) return;
     const idx = Number(el.dataset.idx);
     const taskId = el.dataset.task;
     const kid = state.kids[idx];
